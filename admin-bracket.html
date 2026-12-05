@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.4 (2026-12-06): 第2段階 2-3a。「4 ゼッケン」（表の位置から振る・固定・Excel）と「5 コート」（コートの設定、1ブロック＝1コートの割当、
+<!-- admin-bracket.html v3.4 (2026-12-06): 第2段階 2-3a・2-3b。「6 進行表」（縦が時刻・横がコートの表、開始式・昼休み・決勝のまとめ・表彰式、クラスの開始時刻の手直し、印刷）。kw_bracket_phase2_v6.sql も必要。
+       2-3a: 「4 ゼッケン」（表の位置から振る・固定・Excel）と「5 コート」（コートの設定、1ブロック＝1コートの割当、
        午前・午後と順番、決勝・敗者復活のコート、敗者復活を行うかどうか、時間の目安）を追加。表の番号は空き行を飛ばして続けて数える。
        形の表には、組手にも出る選手の組手のゼッケンを出す。kw_bracket_phase2_v5.sql が必要。
      v3.3 (2026-11-27):準備に「道場の一括申込（Excel）を取り込む」を追加（保護者の携帯番号つき。試してから取り込む）。SMS の欄で2回目（動画ができたお知らせ）を選んで送れるようにした。
@@ -241,6 +242,28 @@
   .csum em{font-style:normal;font-size:16px;font-weight:900;color:var(--navy)}
   tr.court-h td{background:#eef1f6;font-weight:900;font-size:16px;color:var(--txt)}
   select.cell.wide{min-width:9em}
+  /* 6 進行表（縦が時刻、横がコート） */
+  .tt-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:900px}
+  .tt{position:relative;display:grid}
+  .tt-h{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--txt);text-align:center;font-weight:900;font-size:18px;padding:8px 4px}
+  .tt-h small{display:block;font-size:12px;color:var(--txt3);font-weight:700}
+  .tt-time{position:relative;border-right:2px solid var(--txt)}
+  .tt-time span{position:absolute;right:6px;transform:translateY(-50%);font-size:13px;font-weight:800;color:var(--txt2)}
+  .tt-col{position:relative;z-index:1;border-right:1px solid var(--line)}
+  .tt-line{position:absolute;left:0;right:0;border-top:1px dashed #dde2ea}
+  .tt-it{position:absolute;z-index:1;left:3px;right:3px;border-radius:5px;padding:2px 6px;font-size:13px;font-weight:800;line-height:1.3;overflow:hidden;cursor:pointer;color:#fff;border:1px solid rgba(0,0,0,.15)}
+  .tt-it small{display:block;font-size:11px;font-weight:700;opacity:.95}
+  .tt-it.m{background:#2f8fd6}.tt-it.f{background:#c2207f}.tt-it.x{background:#2b3a8f}
+  .tt-it.semi{filter:brightness(1.15);border:2px dashed rgba(255,255,255,.8)}
+  .tt-it.rep{background:#7a6a9e}
+  .tt-it.final{background:#f3cf6b;color:#3b2a00}
+  .tt-it.award{background:#cfe8c0;color:#1f4a12}
+  .tt-it.sel{outline:3px solid #000;z-index:3}
+  .tt-band{position:absolute;z-index:0;opacity:.92;background:#e6e9ef;border:1px solid #b8c0ce;color:var(--txt);font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;border-radius:4px}
+  tr.hl td{background:#fff4d6!important}
+  body.printing-sc header,body.printing-sc .bar,body.printing-sc #notice,body.printing-sc .stats,body.printing-sc .steps,body.printing-sc .ver,
+  body.printing-sc #p-sched .card:not(#sc-grid-card),body.printing-sc #sc-grid-card .noprint{display:none!important}
+  @media print{ body.printing-sc .tt-wrap{max-height:none;overflow:visible;border:0} body.printing-sc .tt-it,body.printing-sc .tt-band{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
   .ver{text-align:center;color:var(--txt3);font-size:13px;padding:8px 0 30px}
   .empty{padding:28px;text-align:center;color:var(--txt3);font-size:16px}
 </style>
@@ -278,7 +301,8 @@
       <button class="step" data-step="seed">2 分割とシード</button>
       <button class="step" data-step="place">3 配置と調整</button>
       <button class="step" data-step="bib">4 ゼッケン</button>
-      <button class="step" data-step="court">5 コート<small>進行表は次の回で作ります</small></button>
+      <button class="step" data-step="court">5 コート</button>
+      <button class="step" data-step="sched">6 進行表</button>
     </div>
 
     <!-- ═══ 1 準備 ═══ -->
@@ -491,6 +515,36 @@
           <div class="csum" id="ca-sum"></div>
           <div class="scroll" style="max-height:none"><table><thead><tr><th>順番</th><th>クラス</th><th>人数・試合数</th><th>午前・午後</th><th>ブロックのコート</th><th>決勝のコート</th><th id="ca-rep-h">敗者復活のコート</th><th>注意</th></tr></thead><tbody id="ca-body"></tbody></table></div>
         </div>
+      </div>
+    </div>
+
+    <!-- ═══ 6 進行表 ═══ -->
+    <div id="p-sched" style="display:none">
+      <div class="card">
+        <div class="card-h"><h3>時刻の設定</h3>
+          <p>「5 コート」の割当から、試合の時刻を計算します。ブロックは別々のコートで同時に始め、準決勝はブロックのコートで続けて、敗者復活は準決勝のあとに行います。決勝は決勝のコートで「形 → 組手男子 → 組手女子」のようにまとめ、最後に表彰式を入れます。クラスの開始時刻は、下の一覧で手で直せます。</p></div>
+        <div class="card-b"><div class="tools" style="margin-bottom:0">
+          <div class="filter-field" style="min-width:0"><label for="sc-open">開始式</label><input class="ct-in time" type="time" id="sc-open" /></div>
+          <div class="filter-field" style="min-width:0"><label for="sc-am">午前の試合開始</label><input class="ct-in time" type="time" id="sc-am" /></div>
+          <div class="filter-field" style="min-width:0"><label for="sc-pm">午後の試合開始</label><input class="ct-in time" type="time" id="sc-pm" /></div>
+          <div class="filter-field" style="min-width:0"><label for="sc-award">表彰式（分）</label><input class="num" type="number" id="sc-award" min="0" max="120" /></div>
+          <span style="flex:1"></span>
+          <span class="dirty" id="sc-dirty" style="display:none">保存していない変更があります</span>
+          <button class="btn btn-primary" id="sc-save" disabled>時刻を保存</button>
+        </div></div>
+      </div>
+      <div class="card" id="sc-grid-card">
+        <div class="card-b">
+          <div class="tb noprint"><div class="sheet-title" style="margin:0;text-align:left" id="sc-title">試合進行表</div><span class="sp"></span><button class="btn btn-secondary" id="sc-print">印刷</button></div>
+          <div class="warns noprint" id="sc-warns"></div>
+          <div class="sheet-title" id="sc-ptitle" style="display:none"></div>
+          <div class="tt-wrap"><div class="tt" id="sc-grid"></div></div>
+          <p class="noprint" style="margin-top:10px;color:var(--txt2);font-size:15px">色: 青＝組手男子、赤紫＝組手女子、紺＝形・男女混合、点線の枠＝準決勝、灰紫＝敗者復活、黄＝決勝、緑＝表彰式。枠を押すと、下の一覧でそのクラスが光ります。時刻は1試合（組手<span id="sc-ku"></span>秒・形<span id="sc-ka"></span>秒）＋入れ替え<span id="sc-ch"></span>秒で数えた目安です。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>クラスの開始時刻</h3><p>空欄なら計算した時刻を使います。時刻を入れると、そのクラスはその時刻に始めます（あとのクラスはそれに合わせて動きます）。コートや順番を変えるときは「5 コート」で直してください。</p></div>
+        <div class="card-b"><div class="scroll" style="max-height:none"><table><thead><tr><th>順番</th><th>クラス</th><th>コート</th><th>開始</th><th>手で直す</th><th>決勝の前まで終わる</th><th>注意</th></tr></thead><tbody id="sc-body"></tbody></table></div></div>
       </div>
     </div>
   </div>
@@ -866,7 +920,79 @@ const KS = (() => {
   const dur = (sec) => { const mn = Math.round(sec / 60); return mn < 60 ? mn + '分' : Math.floor(mn / 60) + '時間' + (mn % 60 ? (mn % 60) + '分' : ''); };
   // ゼッケンの並べ替え用（A2 < A10 < B1、1ブロックは数字だけ）
   const bibKey = (s) => { const m = /^([A-H]?)(\d+)$/.exec(s || ''); return m ? (m[1] ? m[1].charCodeAt(0) - 64 : 0) * 1000 + +m[2] : 1e9; };
-  return { caps, cost, autoAssign, summary, addTime, dur, bibKey };
+  // 時刻 "09:20" ⇔ 0時からの秒
+  const toSec = (hhmm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ''); return m ? (+m[1] * 60 + +m[2]) * 60 : null; };
+  const hm = (sec) => { const t = Math.round(sec / 60); return String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  // 試合進行表の時刻を計算する
+  //   cls: [{id, name, event, gender, n, B, session, order, courts: [A, B, …], final, rep, startAt: 秒 または null（手で直した開始）}]
+  //   opt: {am, pm: 午前・午後の試合開始（秒）、award: 表彰式の長さ（秒）}
+  //   1) 午前・午後ごとに、順番どおり。クラスのブロックは同時に始め（コートが空くのを待つ）、各ブロックのコートで続けて進める
+  //   2) ブロックの勝者どうし（準々決勝・準決勝）は、組の前のブロックのコートで、両方のブロックが終わってから
+  //   3) 敗者復活（行う大会）は準決勝のあと、敗者復活のコート（未定なら A のコート）で
+  //   4) 決勝は決勝のコート（未定なら A のコート）で、種目・男女ごとにまとめ（形 → 組手男子 → 組手女子 …）、最後に表彰式
+  //   戻り値: {items: [{court, start, end, kind: block|semi|rep|final|award, cls, block, label, names}], starts: Map(クラス → 開始),
+  //            ready: Map(クラス → 決勝の前まで終わる時刻), late: [{cls, court, at}] 手で直した時刻がコートの空きより早いクラス, ends: {1, 2}}
+  function schedule(cls, courts, set, rep, opt) {
+    const items = [], starts = new Map(), ready = new Map(), late = [], ends = {}, known = new Set(courts.map((k) => k.id));
+    [1, 2].forEach((sess) => {
+      const base = sess === 1 ? opt.am : opt.pm; if (base == null) return;
+      const free = new Map(courts.map((k) => [k.id, base]));
+      const list = cls.filter((c) => (c.session || 1) === sess).sort((a, b) => a.order - b.order);
+      const fin = [];
+      list.forEach((c) => {
+        const B = Math.max(1, c.B || 1), cs = (c.courts || []).slice(0, B);
+        if (cs.length < B || cs.some((id) => !known.has(id)) || (c.n || 0) < 2) return;   // コート未定・試合なし
+        const t = cost(c, set, rep), cp = caps(c.n, B);
+        const auto = Math.max(...cs.map((id) => free.get(id)));
+        let start = auto;
+        if (c.startAt != null) { start = c.startAt; if (start < auto) late.push({ cls: c, at: auto }); }
+        starts.set(c.id, start);
+        // ブロック戦（1ブロックは、最後の1試合を決勝として除く）
+        let groups = cp.map((x, b) => {
+          const m = Math.max(0, x - 1 - (B === 1 ? 1 : 0)), s0 = Math.max(start, b > 0 && cs.indexOf(cs[b]) < b ? free.get(cs[b]) : start), e = s0 + m * t.sec;
+          if (m) items.push({ court: cs[b], start: s0, end: e, kind: 'block', cls: c, block: b });
+          free.set(cs[b], Math.max(free.get(cs[b]), e)); return e;
+        });
+        // ブロックの勝者どうし（決勝の前まで）
+        while (groups.length > 2) {
+          const step = B / groups.length, next = [];
+          for (let i = 0; i < groups.length; i += 2) {
+            const court = cs[i * step], s0 = Math.max(groups[i], groups[i + 1], free.get(court)), e = s0 + t.sec;
+            items.push({ court, start: s0, end: e, kind: 'semi', cls: c, label: groups.length === 4 ? '準決勝' : '準々決勝' });
+            free.set(court, e); next.push(e);
+          }
+          groups = next;
+        }
+        let done = Math.max(...groups);
+        if (t.rep) {
+          const court = known.has(c.rep) ? c.rep : cs[0], s0 = Math.max(done, free.get(court)), e = s0 + t.rep * t.sec;
+          items.push({ court, start: s0, end: e, kind: 'rep', cls: c }); free.set(court, e); done = e;
+        }
+        ready.set(c.id, done);
+        fin.push({ c, court: known.has(c.final) ? c.final : cs[0], sec: t.sec, done });
+      });
+      // 決勝: コートごとに、種目・男女でまとめる。まとまりはクラスが早く終わった順
+      const GORD = { kata: 0, kumite: 1 }, gend = (g) => (g === '男子' ? 0 : g === '女子' ? 1 : 2);
+      [...new Set(fin.map((f) => f.court))].forEach((court) => {
+        const mine = fin.filter((f) => f.court === court), grp = new Map();
+        mine.forEach((f) => { const k = f.c.event + '|' + (f.c.gender || '混合'); if (!grp.has(k)) grp.set(k, []); grp.get(k).push(f); });
+        const gs = [...grp.values()].map((g) => ({ g, done: Math.max(...g.map((f) => f.done)) }))
+          .sort((a, b) => a.done - b.done || GORD[a.g[0].c.event] - GORD[b.g[0].c.event] || gend(a.g[0].c.gender) - gend(b.g[0].c.gender));
+        let cur = free.get(court);
+        gs.forEach(({ g, done }) => {
+          const s0 = Math.max(cur, done), e = s0 + g.reduce((x, f) => x + f.sec, 0), c0 = g[0].c;
+          items.push({ court, start: s0, end: e, kind: 'final', label: (c0.event === 'kata' ? '形' : '組手') + (c0.gender && c0.gender !== '混合' ? c0.gender : '') + '決勝',
+            names: g.slice().sort((a, b) => a.c.order - b.c.order).map((f) => f.c.name) });
+          cur = e;
+        });
+        if (opt.award) { items.push({ court, start: cur, end: cur + opt.award, kind: 'award', label: '表彰式' }); cur += opt.award; }
+        free.set(court, cur);
+      });
+      ends[sess] = Math.max(base, ...free.values());
+    });
+    return { items, starts, ready, late, ends };
+  }
+  return { caps, cost, autoAssign, summary, addTime, dur, bibKey, toSec, hm, schedule };
 })();
 // </sched>
 
@@ -967,8 +1093,8 @@ async function loadTournaments() {
   if (!list.length) $('notice').innerHTML = '<div class="note info">申込の設定がある大会がありません。大会設定画面で大会を登録してください。</div>';
   if (list.some((t) => t.id === keep)) { $('tsel').value = keep; T = keep; await load(); }
 }
-$('tsel').addEventListener('change', async () => { if (!leaveOk()) { $('tsel').value = T; return; } bkReset(); PL = null; LV = null; SM = null; BIB = null; CT = null; renderSms(); $('sm-prog').textContent = ''; $('my-info').textContent = ''; $('my-sample').style.display = 'none'; T = $('tsel').value; selClass = ''; D = null; await load(); });
-$('reload').addEventListener('click', async () => { if (!T || !leaveOk()) return; const c = PL && PL.cls; PL = null; LV = null; BIB = null; CT = null; await load(); if (c && step === 'place') await openClass(c); toast('読み込み直しました', 'ok'); });
+$('tsel').addEventListener('change', async () => { if (!leaveOk()) { $('tsel').value = T; return; } bkReset(); PL = null; LV = null; SM = null; BIB = null; CT = null; SC = null; renderSms(); $('sm-prog').textContent = ''; $('my-info').textContent = ''; $('my-sample').style.display = 'none'; T = $('tsel').value; selClass = ''; D = null; await load(); });
+$('reload').addEventListener('click', async () => { if (!T || !leaveOk()) return; const c = PL && PL.cls; PL = null; LV = null; BIB = null; CT = null; SC = null; await load(); if (c && step === 'place') await openClass(c); toast('読み込み直しました', 'ok'); });
 
 async function load() {
   if (!T) { $('work').style.display = 'none'; $('notice').innerHTML = ''; return; }
@@ -996,16 +1122,19 @@ function render() {
   $('p-place').style.display = step === 'place' ? '' : 'none';
   $('p-bib').style.display = step === 'bib' ? '' : 'none';
   $('p-court').style.display = step === 'court' ? '' : 'none';
+  $('p-sched').style.display = step === 'sched' ? '' : 'none';
   if (step === 'prep') { renderPlayers(); renderDojos(); renderAssign(); }
   else if (step === 'seed') { renderConfig(); renderClasses(); renderSeeds(); }
   else if (step === 'bib') { if (BIB) renderBib(); else loadBib(true); }
   else if (step === 'court') { if (CT) renderCourt(); else loadCourt(); }
+  else if (step === 'sched') { if (CT) renderSched(); else loadCourt(); }
   else { renderPlace(); if (!LV) loadLive(); else renderLive(); if (!BIB) loadBib(false); }
 }
 document.querySelectorAll('.step[data-step]').forEach((b) => b.addEventListener('click', () => {
   const to = b.dataset.step; if (to === step) return;
   if (!leaveOk(to)) return;
-  if (step === 'court' && CT && (CT.dirtyC || CT.dirtyA)) CT = null;   // 保存しないで移る: 次に開くとき読み直す
+  if ((step === 'court' || step === 'sched') && to !== 'court' && to !== 'sched' && CT && (CT.dirtyC || CT.dirtyA)) { CT = null; SC = null; }   // 保存しないで移る: 次に開くとき読み直す
+  if (step === 'sched' && SC && SC.dirty) SC = null;
   step = to; render();
 }));
 
@@ -1234,7 +1363,7 @@ $('sd-body').addEventListener('change', async (e) => {
 const LETTER = KV.LETTER;
 let PL = null;   // 開いているクラスの表 {cls, B, R, version, slots: Map("b:l" → 種目の行の id), locks: Set, dirty, undo, redo, sel}
 // to: 移る先の段階。表の変更は「3 配置と調整」に戻れば残り、コートの変更は「5 コート」に戻れば残る
-const dirtyFor = (to) => (PL && PL.dirty && to !== 'place') || (CT && (CT.dirtyC || CT.dirtyA) && to !== 'court');
+const dirtyFor = (to) => (PL && PL.dirty && to !== 'place') || (CT && (CT.dirtyC || CT.dirtyA) && to !== 'court' && to !== 'sched') || (SC && SC.dirty && to !== 'sched');
 const leaveOk = (to) => !dirtyFor(to) || confirm('保存していない変更があります。保存せずに移りますか？');
 window.addEventListener('beforeunload', (e) => { if (dirtyFor('')) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -1373,7 +1502,7 @@ $('pk-save').addEventListener('click', async () => {
   if (!d) return;
   PL.version = d.version; PL.dirty = false; PL.saved = true; PL.undo = []; PL.redo = [];
   const bibLocked = !!(BIB && BIB.locked_at);
-  BIB = null; CT = null;   // 表が変わったので、ゼッケンとコートは次に開くとき読み直す
+  BIB = null; CT = null; SC = null;   // 表が変わったので、ゼッケンとコートは次に開くとき読み直す
   await load();
   if (bibLocked) { toast('保存しました。ゼッケンは固定されているので変わりません。表の位置とゼッケンが違う選手は「4 ゼッケン」で確かめてください。', 'warn'); return; }
   toast(d.unplaced ? `保存しました（表に入っていない選手が ${d.unplaced}名います）` : '保存しました', d.unplaced ? 'warn' : 'ok');
@@ -1381,7 +1510,7 @@ $('pk-save').addEventListener('click', async () => {
 $('pk-reset').addEventListener('click', async () => {
   if (!confirm('このクラスの配置を消して、未配置に戻します。よろしいですか？')) return;
   const d = await call('kw_bracket_reset', { p_class: PL.cls }); if (!d) return;
-  const id = PL.cls; PL = null; BIB = null; CT = null; await load(); await openClass(id); toast('配置を消しました', 'ok');
+  const id = PL.cls; PL = null; BIB = null; CT = null; SC = null; await load(); await openClass(id); toast('配置を消しました', 'ok');
 });
 // 印刷: A4 縦に収まるように縮める
 $('pk-print').addEventListener('click', () => window.print());
@@ -1727,18 +1856,20 @@ async function loadCourt() {
   setCourts(d.courts);
   CT.blocks = new Map(d.assign.map((a) => [a.class_id, a.block_count]));
   setAssign(d.assign);
+  SC = null;
   renderCourt();
+  if (step === 'sched') renderSched();
 }
 function setCourts(list) { CT.courts = list.map((k) => ({ key: k.id, id: k.id, venue: k.venue || '', code: k.code, name: k.name || '', start_time: k.start_time || '', is_final: !!k.is_final })); }
 function setAssign(list) {
-  CT.assign = new Map(list.map((a) => [a.class_id, { courts: (a.courts || []).slice(), order: a.order, session: a.session || 1, final: a.final_court_id, rep: a.rep_court_id }]));
+  CT.assign = new Map(list.map((a) => [a.class_id, { courts: (a.courts || []).slice(), order: a.order, session: a.session || 1, final: a.final_court_id, rep: a.rep_court_id, startAt: a.start_at || '' }]));
   fillAssign();
 }
 // 割当の無いクラスにも行を作る（午前、いちばん後ろ）。ブロック数に合わせてコートの欄をそろえる
 function fillAssign() {
   courtClasses().forEach((c) => {
     let a = CT.assign.get(c.id);
-    if (!a) { a = { courts: [], order: null, session: 1, final: null, rep: null }; CT.assign.set(c.id, a); }
+    if (!a) { a = { courts: [], order: null, session: 1, final: null, rep: null, startAt: '' }; CT.assign.set(c.id, a); }
     a.courts = Array.from({ length: c.B }, (_, b) => a.courts[b] || null);
   });
   [1, 2].forEach(renumber);
@@ -1749,7 +1880,7 @@ const courtShort = (k) => k.code + 'コート';
 // 割当の対象: 配置を保存したクラス。order は画面の並び
 function courtClasses() {
   return D.classes.filter((c) => c.count > 0 && c.state !== 'draft')
-    .map((c, i) => ({ id: c.id, event: c.event, name: c.name, n: c.count, B: (CT && CT.blocks.get(c.id)) || c.block_count || c.suggest, base: i }));
+    .map((c, i) => ({ id: c.id, event: c.event, gender: c.gender, name: c.name, n: c.count, B: (CT && CT.blocks.get(c.id)) || c.block_count || c.suggest, base: i }));
 }
 // 午前・午後の中の順番を 1 から付け直す（並びは今の順番のまま。順番の無いクラスは後ろへ）
 function renumber(sess) {
@@ -1927,6 +2058,137 @@ $('ca-rep').addEventListener('change', async (e) => {
   CT.settings.repechage = d.repechage; renderCourtAssign();
   toast(on ? '敗者復活を行う大会にしました' : '敗者復活を行わない大会にしました', 'ok');
 });
+
+// ── 6 進行表 ──────────────────────────────
+// SC = { open, am, pm, award: 時刻の設定（"09:20" や 分）, starts: Map(クラス → 手で直した開始 "10:55" または ''), dirty, sel }
+let SC = null;
+const PX = 3;   // 1分の高さ（px）
+function initSC() {
+  const s = CT.settings;
+  SC = { open: s.open_time || '', am: s.am_start || s.start_time || '09:20', pm: s.pm_start || '', award: s.award_min == null ? 10 : s.award_min,
+    starts: new Map([...CT.assign].map(([id, a]) => [id, a.startAt || ''])), dirty: false, sel: null };
+}
+function schedNow() {
+  const cls = courtClasses().map((c) => { const a = CT.assign.get(c.id); return { ...c, session: a.session, order: a.order, courts: a.courts, final: a.final, rep: a.rep, startAt: KS.toSec(SC.starts.get(c.id)) }; });
+  const r = KS.schedule(cls, savedCourts(), CT.settings, !!CT.settings.repechage, { am: KS.toSec(SC.am), pm: KS.toSec(SC.pm), award: (Number(SC.award) || 0) * 60 });
+  return { cls, r };
+}
+function renderSched() {
+  if (!CT) return;
+  if (!SC) initSC();
+  const s = CT.settings;
+  $('sc-ku').textContent = s.kumite_match_sec; $('sc-ka').textContent = s.kata_match_sec; $('sc-ch').textContent = s.change_sec;
+  $('sc-open').value = SC.open; $('sc-am').value = SC.am; $('sc-pm').value = SC.pm; $('sc-award').value = SC.award;
+  $('sc-dirty').style.display = SC.dirty ? '' : 'none'; $('sc-save').disabled = !SC.dirty;
+  const tname = (($('tsel').selectedOptions[0] || {}).textContent || '').split('｜')[0];
+  $('sc-title').textContent = '試合進行表'; $('sc-ptitle').textContent = tname + '　試合進行表';
+  const ks = savedCourts(), { cls, r } = schedNow();
+
+  // 注意
+  const ws = [], hasPm = cls.some((c) => c.session === 2);
+  if (!ks.length) ws.push(['warn', 'コートがありません。「5 コート」でコートを作ってください。']);
+  if (CT.dirtyA || CT.dirtyC) ws.push(['warn', '「5 コート」に保存していない変更があります。この表は、保存前の割当で描いています。']);
+  const none = cls.filter((c) => !r.starts.has(c.id) && c.n >= 2);
+  if (none.length) ws.push(['ng', `コートが決まっていないため、表に入らないクラス: ${none.map((c) => EVENT[c.event] + ' ' + c.name).join('、')}`]);
+  if (!SC.am) ws.push(['ng', '午前の試合開始を入れてください。']);
+  if (hasPm && !SC.pm) ws.push(['ng', '午後のクラスがあります。午後の試合開始を入れてください。']);
+  if (hasPm && SC.pm && r.ends[1] > KS.toSec(SC.pm)) ws.push(['ng', `午前の最後（表彰式まで）が ${KS.hm(r.ends[1])}頃に終わり、午後の試合開始 ${SC.pm} に間に合いません。`]);
+  if (SC.open && SC.am && KS.toSec(SC.open) >= KS.toSec(SC.am)) ws.push(['warn', '開始式が午前の試合開始より後になっています。']);
+  r.late.forEach((x) => ws.push(['warn', `${EVENT[x.cls.event]} ${x.cls.name}: 手で直した開始 ${SC.starts.get(x.cls.id)} は、コートが空く ${KS.hm(x.at)} より早いため、前のクラスと重なります。`]));
+  if (!ws.length && r.items.length) ws.push(['ok', `午前は ${KS.hm(r.ends[1])}頃${hasPm && r.ends[2] ? `、午後は ${KS.hm(r.ends[2])}頃` : ''}に終わる見込みです（表彰式まで）。`]);
+  $('sc-warns').innerHTML = ws.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
+
+  // 表（縦が時刻、横がコート）
+  if (!ks.length || !r.items.length) { $('sc-grid').innerHTML = '<div class="empty">表に出す試合がありません。「5 コート」でコートを割り当ててください。</div>'; $('sc-grid').style.gridTemplateColumns = ''; renderSchedList(cls, r); return; }
+  const open = KS.toSec(SC.open), am = KS.toSec(SC.am), pm = KS.toSec(SC.pm);
+  const T20 = 20 * 60, t0 = Math.floor(Math.min(...[open, am].filter((x) => x != null), ...r.items.map((x) => x.start)) / T20) * T20;
+  const t1 = Math.ceil((Math.max(...r.items.map((x) => x.end)) + 10 * 60) / T20) * T20;
+  const OFF = 12, y = (sec) => (sec - t0) / 60 * PX + OFF, H = y(t1) + OFF;
+  const col = (k) => ks.findIndex((x) => x.id === k);
+  let time = '', cols = ks.map(() => '');
+  for (let t = t0; t <= t1; t += T20) {
+    time += `<span style="top:${y(t)}px">${KS.hm(t).replace(/^0/, '')}</span>`;
+    cols = cols.map((h) => h + `<div class="tt-line" style="top:${y(t)}px"></div>`);
+  }
+  const shown = new Set(), bottom = ks.map(() => 0);
+  r.items.slice().sort((a, b) => a.start - b.start).forEach((it) => {
+    const i = col(it.court); if (i < 0) return;
+    const c = it.cls, stack = it.kind === 'final' || it.kind === 'award';
+    // 決勝・表彰式は短いので、読めるよう重ならずに下へ積む（時刻は枠に出す）
+    const hh = Math.max(y(it.end) - y(it.start), stack ? 34 : 16), top = stack ? Math.max(y(it.start), bottom[i]) : y(it.start), short = hh < 30;
+    bottom[i] = Math.max(bottom[i], top + hh + 1);
+    let cls = 'tt-it ' + (c ? (c.event === 'kata' || c.gender === '混合' ? 'x' : c.gender === '女子' ? 'f' : 'm') : '');
+    let label = '';
+    if (it.kind === 'block') { const first = !shown.has(c.id); shown.add(c.id); label = `${esc((c.event === 'kata' ? '形 ' : '') + c.name)}${c.B > 1 ? ' ' + LETTER[it.block] : ''}${first ? ` ${KS.hm(it.start).replace(/^0/, '')}〜` : ''}`; }
+    else if (it.kind === 'semi') { cls += ' semi'; label = `${it.label}<small>${esc(c.name)}</small>`; }
+    else if (it.kind === 'rep') { cls += ' rep'; label = `敗者復活<small>${esc(c.name)}</small>`; }
+    else if (it.kind === 'final') { cls = 'tt-it final'; label = `${esc(it.label)} ${KS.hm(it.start).replace(/^0/, '')}〜<small>${esc(it.names.join('・'))}</small>`; }
+    else { cls = 'tt-it award'; label = `表彰式 ${KS.hm(it.start).replace(/^0/, '')}〜`; }
+    if (c && SC.sel === c.id) cls += ' sel';
+    if (short) label = label.replace(/<small>.*<\/small>/, '');
+    cols[i] += `<div class="${cls}" style="top:${top}px;height:${hh}px" ${c ? `data-sc="${esc(c.id)}"` : ''} title="${esc(KS.hm(it.start) + '〜' + KS.hm(it.end))}">${label}</div>`;
+  });
+  // 開始式・昼休みの帯（すべてのコートにまたがる）
+  const bands = [];
+  if (open != null && am != null && open < am) bands.push([open, am, '開始式']);
+  if (hasPm && pm != null && r.ends[1] != null && r.ends[1] < pm) bands.push([r.ends[1], pm, '昼休み']);
+  const W = Math.max(130, Math.floor(1080 / ks.length));
+  $('sc-grid').style.gridTemplateColumns = `64px repeat(${ks.length}, minmax(${W}px, 1fr))`;
+  $('sc-grid').innerHTML = `<div class="tt-h"></div>` + ks.map((k) => `<div class="tt-h">${esc(k.code)}<small>${k.is_final ? '決勝用' : esc(k.name || '')}</small></div>`).join('')
+    + `<div class="tt-time" style="grid-column:1;grid-row:2;height:${H}px">${time}</div>` + cols.map((h, i) => `<div class="tt-col" style="grid-column:${i + 2};grid-row:2;height:${H}px">${h}</div>`).join('')
+    + `<div style="grid-column:2/-1;grid-row:2;position:relative;pointer-events:none;z-index:0">`
+    + bands.map(([a, b, l]) => `<div class="tt-band" style="left:2px;right:2px;top:${y(a)}px;height:${Math.max(y(b) - y(a), 18)}px">${l}</div>`).join('') + '</div>';
+  renderSchedList(cls, r);
+}
+function renderSchedList(cls, r) {
+  const ks = savedCourts(), byId = new Map(ks.map((k) => [k.id, k]));
+  const late = new Set(r.late.map((x) => x.cls.id));
+  let html = '';
+  [1, 2].forEach((sess) => {
+    const list = cls.filter((c) => c.session === sess).sort((a, b) => a.order - b.order); if (!list.length) return;
+    html += `<tr class="court-h"><td colspan="7">${SESSION[sess]}</td></tr>` + list.map((c) => {
+      const st = r.starts.get(c.id), codes = [...new Set(c.courts.map((id) => byId.get(id)).filter(Boolean).map((k) => k.code))];
+      const n = [];
+      if (!st && c.n >= 2) n.push(['ng', 'コート未定']);
+      if (late.has(c.id)) n.push(['warn', '前のクラスと重なります']);
+      return `<tr data-scr="${esc(c.id)}" class="${SC.sel === c.id ? 'hl' : ''}"><td><b>${c.order}</b></td>
+        <td style="white-space:nowrap"><span class="badge ${c.event}">${EVENT[c.event]}</span> <span class="player">${esc(c.name)}</span><span class="sub">${c.n}名・${c.B}ブロック</span></td>
+        <td>${codes.length ? esc(codes.join('・')) + 'コート' : '—'}</td>
+        <td><b style="font-size:17px">${st ? KS.hm(st) : '—'}</b></td>
+        <td style="white-space:nowrap"><input class="ct-in time" type="time" data-st="${esc(c.id)}" value="${esc(SC.starts.get(c.id) || '')}" aria-label="${esc(c.name)}の開始時刻" />
+          ${SC.starts.get(c.id) ? `<button class="btn-icon" data-clr="${esc(c.id)}">計算に戻す</button>` : ''}</td>
+        <td>${r.ready.has(c.id) ? KS.hm(r.ready.get(c.id)) : '—'}</td>
+        <td>${n.map(([k, t]) => `<span class="badge ${k}">${esc(t)}</span>`).join(' ')}</td></tr>`;
+    }).join('');
+  });
+  $('sc-body').innerHTML = html || '<tr><td colspan="7" class="empty">配置を保存したクラスがありません。</td></tr>';
+}
+const scDirty = () => { SC.dirty = true; renderSched(); };
+[['sc-open', 'open'], ['sc-am', 'am'], ['sc-pm', 'pm'], ['sc-award', 'award']].forEach(([id, f]) => $(id).addEventListener('change', (e) => { SC[f] = e.target.value; scDirty(); }));
+$('sc-body').addEventListener('change', (e) => { const id = e.target.dataset.st; if (!id) return; SC.starts.set(id, e.target.value); SC.sel = id; scDirty(); });
+$('sc-body').addEventListener('click', (e) => { const b = e.target.closest('[data-clr]'); if (!b) return; SC.starts.set(b.dataset.clr, ''); scDirty(); });
+$('sc-grid').addEventListener('click', (e) => {
+  const it = e.target.closest('[data-sc]'); if (!it) return;
+  SC.sel = SC.sel === it.dataset.sc ? null : it.dataset.sc; renderSched();
+  const tr = document.querySelector(`#sc-body tr[data-scr="${CSS.escape(it.dataset.sc)}"]`); if (tr && SC.sel) tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+});
+$('sc-save').addEventListener('click', async () => {
+  const award = Number(SC.award);
+  if (!Number.isInteger(award) || award < 0 || award > 120) { toast('表彰式は0〜120分で入れてください', 'ng'); return; }
+  const starts = courtClasses().map((c) => ({ c: c.id, t: SC.starts.get(c.id) || null }));
+  const d = await call('kw_schedule_save', { p_tournament: T, p_set: { open_time: SC.open || null, am_start: SC.am || null, pm_start: SC.pm || null, award_min: award }, p_starts: starts });
+  if (!d) return;
+  Object.assign(CT.settings, { open_time: SC.open, am_start: SC.am, pm_start: SC.pm, award_min: award });
+  CT.assign.forEach((a, id) => { a.startAt = SC.starts.get(id) || ''; });
+  SC.dirty = false; renderSched(); toast('進行表の時刻を保存しました', 'ok');
+});
+// 印刷: 進行表だけを A4 縦に収める
+$('sc-print').addEventListener('click', () => {
+  document.body.classList.add('printing-sc'); $('sc-ptitle').style.display = '';
+  const g = $('sc-grid'); g.style.zoom = Math.min(1, 720 / g.scrollWidth, 1000 / (g.scrollHeight + 40));
+  window.print();
+});
+window.addEventListener('afterprint', () => { if (!document.body.classList.contains('printing-sc')) return; document.body.classList.remove('printing-sc'); $('sc-ptitle').style.display = 'none'; $('sc-grid').style.zoom = ''; });
 
 init();
 </script>
