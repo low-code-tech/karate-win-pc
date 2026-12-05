@@ -556,6 +556,10 @@
         </div>
       </div>
       <div class="card">
+        <div class="card-h"><h3>決勝の時刻</h3><p>決勝のコートと時刻を、ここでも直せます。時刻を入れると、その時刻に固定します（そのコートのほかの試合はよけて入ります）。空にすると計算した時刻に戻ります。</p></div>
+        <div class="card-b"><div class="scroll" style="max-height:none"><table><thead><tr><th>決勝</th><th>クラス</th><th>コート</th><th>開始</th><th>時刻を固定</th><th>注意</th></tr></thead><tbody id="sf-body"></tbody></table></div></div>
+      </div>
+      <div class="card">
         <div class="card-h"><h3>クラスの開始時刻</h3><p>空欄なら計算した時刻を使います。時刻を入れると、そのクラスはその時刻に始めます（あとのクラスはそれに合わせて動きます）。コートや順番を変えるときは「5 コート」で直してください。</p></div>
         <div class="card-b"><div class="scroll" style="max-height:none"><table><thead><tr><th>順番</th><th>クラス</th><th>コート</th><th>開始</th><th>手で直す</th><th>決勝の前まで終わる</th><th>注意</th></tr></thead><tbody id="sc-body"></tbody></table></div></div>
       </div>
@@ -1953,6 +1957,8 @@ async function loadCourt() {
   CT = { settings: d.settings, venue: d.venue || '', dirtyC: false, dirtyA: false };
   setCourts(d.courts);
   CT.blocks = new Map(d.assign.map((a) => [a.class_id, a.block_count]));
+  // データベースが古い（v6 の SQL を実行し直していない）と、時刻を保存できない
+  CT.oldDb = !('lunch_start' in d.settings) || (d.assign.length > 0 && !('final_at' in d.assign[0]));
   setAssign(d.assign);
   SC = null;
   renderCourt();
@@ -2194,6 +2200,7 @@ function renderSched() {
 
   // 注意
   const ws = [], hasPm = cls.some((c) => c.session === 2);
+  if (CT.oldDb) ws.push(['ng', 'データベースが最新ではありません。kw_bracket_phase2_v6.sql を Supabase でもう一度実行してください。実行するまで、決勝の時刻・昼休みなどは保存しても残りません。']);
   if (!ks.length) ws.push(['warn', 'コートがありません。「5 コート」でコートを作ってください。']);
   if (CT.dirtyC) ws.push(['warn', '「5 コート」で、コートの設定を保存してください。']);
   if (CT.dirtyA) ws.push(['warn', 'コートや順番を変えました。「保存」を押すと確定します。']);
@@ -2274,7 +2281,33 @@ function renderSched() {
     + bands.map(([a, b, l]) => `<div class="tt-band" style="left:2px;right:2px;top:${y(a)}px;height:${Math.max(y(b) - y(a), 18)}px">${l}</div>`).join('') + '</div>';
   renderSchedList(cls, r);
 }
+// 決勝の一覧（コートと時刻を直せる）
+function renderFinalList(r) {
+  const ks = savedCourts(), fins = r.items.filter((x) => x.kind === 'final').sort((a, b) => a.start - b.start);
+  const early = (x) => r.early.some((e) => e.at === x.start && x.pinned);
+  $('sf-body').innerHTML = fins.length ? fins.map((x) => {
+    const pin = SC.finals.get(x.ids[0]) || '';
+    return `<tr data-fids="${esc(x.ids.join(','))}"><td style="white-space:nowrap"><b>${esc(x.label)}</b><span class="sub">${x.n}試合</span></td>
+      <td style="font-size:14px">${esc(x.names.join('・'))}</td>
+      <td><select class="cell" data-fc="1" aria-label="${esc(x.label)}のコート">${ks.map((k) => `<option value="${esc(k.id)}" ${k.id === x.court ? 'selected' : ''}>${esc(k.code)}コート${k.is_final ? '（決勝用）' : ''}</option>`).join('')}</select></td>
+      <td><b style="font-size:17px">${KS.hm(x.start)}</b></td>
+      <td style="white-space:nowrap"><input class="ct-in time" type="time" data-ft="1" value="${esc(pin)}" aria-label="${esc(x.label)}の時刻" />${pin ? ' <button class="btn-icon" data-fclr="1">計算に戻す</button>' : ''}</td>
+      <td>${early(x) ? '<span class="badge ng">試合が終わる前です</span>' : ''}</td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty">決勝がありません</td></tr>';
+}
+$('sf-body').addEventListener('change', (e) => {
+  const tr = e.target.closest('[data-fids]'); if (!tr) return;
+  const ids = tr.dataset.fids.split(',');
+  if (e.target.dataset.fc) { ids.forEach((id) => { const a = CT.assign.get(id); if (a) a.final = e.target.value; }); CT.dirtyA = true; }
+  if (e.target.dataset.ft) { ids.forEach((id) => SC.finals.set(id, e.target.value || '')); SC.dirty = true; }
+  renderSched();
+});
+$('sf-body').addEventListener('click', (e) => {
+  if (!e.target.closest('[data-fclr]')) return;
+  e.target.closest('[data-fids]').dataset.fids.split(',').forEach((id) => SC.finals.set(id, '')); SC.dirty = true; renderSched();
+});
 function renderSchedList(cls, r) {
+  renderFinalList(r);
   const ks = savedCourts(), byId = new Map(ks.map((k) => [k.id, k]));
   const late = new Set(r.late.map((x) => x.cls.id));
   let html = '';
