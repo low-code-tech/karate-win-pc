@@ -247,17 +247,20 @@
   .tt-col.over{background:#eef4ff}
   .tt-it[draggable]{cursor:grab}
   .tt-it.dragging{opacity:.35}
-  .tt-n{display:inline-block;padding:0 5px;border-radius:4px;background:rgba(255,255,255,.28);font-size:12px;white-space:nowrap}
+  .tt-n{display:inline-block;padding:0 4px;border-radius:4px;background:rgba(255,255,255,.28);font-size:var(--fs,11px);white-space:nowrap;vertical-align:1px}
   .tt-it.final .tt-n{background:rgba(0,0,0,.1)}
   .tt{position:relative;display:grid}
   .tt-h{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--txt);text-align:center;font-weight:900;font-size:18px;padding:8px 4px}
   .tt-h small{display:block;font-size:12px;color:var(--txt3);font-weight:700}
   .tt-time{position:relative;border-right:2px solid var(--txt)}
-  .tt-time span{position:absolute;right:6px;transform:translateY(-50%);font-size:13px;font-weight:800;color:var(--txt2)}
+  .tt-time span{position:absolute;right:4px;transform:translateY(-50%);font-size:var(--ft,13px);font-weight:800;color:var(--txt2)}
+  .tt-time span.end{color:var(--red)}
   .tt-col{position:relative;z-index:1;border-right:1px solid var(--line)}
   .tt-line{position:absolute;left:0;right:0;border-top:1px dashed #dde2ea}
-  .tt-it{position:absolute;z-index:1;left:3px;right:3px;border-radius:5px;padding:2px 6px;font-size:13px;font-weight:800;line-height:1.3;overflow:hidden;cursor:pointer;color:#fff;border:1px solid rgba(0,0,0,.15)}
-  .tt-it small{display:block;font-size:11px;font-weight:700;opacity:.95}
+  .tt-it{position:absolute;z-index:1;left:2px;right:2px;border-radius:4px;padding:1px 4px;font-size:var(--fn,14px);font-weight:900;line-height:1.25;overflow:hidden;cursor:pointer;color:#fff;border:1px solid rgba(0,0,0,.15);word-break:break-all}
+  .tt-it small{display:block;font-size:var(--fs,11px);font-weight:700;opacity:.95;line-height:1.25}
+  .tt-it.final,.tt-it.award{font-size:var(--fs,11px);line-height:1.3}
+  .tt-pin{display:inline-block;margin-left:3px;padding:0 3px;border-radius:3px;background:rgba(0,0,0,.15);font-size:.85em}
   .tt-it.m{background:#2f8fd6}.tt-it.f{background:#c2207f}.tt-it.x{background:#2b3a8f}
   .tt-it.semi{filter:brightness(1.15);border:2px dashed rgba(255,255,255,.8)}
   .tt-it.rep{background:#7a6a9e}
@@ -268,7 +271,7 @@
   tr.hl td{background:#fff4d6!important}
   body.printing-sc header,body.printing-sc .bar,body.printing-sc #notice,body.printing-sc .stats,body.printing-sc .steps,body.printing-sc .ver,
   body.printing-sc #p-sched .card:not(#sc-grid-card),body.printing-sc #sc-grid-card .noprint{display:none!important}
-  @media print{ body.printing-sc .tt-wrap{max-height:none;overflow:visible;border:0} body.printing-sc .tt-it,body.printing-sc .tt-band{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+  @media print{ @page{size:A4 portrait;margin:8mm} body.printing-sc .tt-wrap{max-height:none;overflow:visible;border:0} body.printing-sc .tt-h{position:static;padding:3px 2px;font-size:14px} body.printing-sc .tt-it,body.printing-sc .tt-band{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
   .ver{text-align:center;color:var(--txt3);font-size:13px;padding:8px 0 30px}
   .empty{padding:28px;text-align:center;color:var(--txt3);font-size:16px}
 </style>
@@ -964,7 +967,7 @@ const KS = (() => {
   //      形を1つのコートで通して行うとき（kataMode = court）は、形のクラスは午前・午後に分けず、午前の開始から続けて行う
   //   2) ブロックの勝者どうし（準々決勝・準決勝）は、組の前のブロックのコートで、両方のブロックが終わってから
   //   3) 敗者復活（行う大会）は準決勝のあと、敗者復活のコート（未定なら A のコート）で
-  //   4) 決勝は、決勝のコート（未定なら A のコート）で、種目・男女ごとにまとめる（形 → 組手男子 → 組手女子 …）。
+  //   4) 決勝は、クラスごとに、決勝のコート（未定なら A のコート）で。並びは 形 → 組手男子 → 組手女子 … → クラスの順番。
   //      時刻を手で動かした決勝はその時刻に（そのコートのほかの試合は、その決勝をよけて入る）。
   //      ほかの決勝は、その部の試合がすべて終わってから。形を通して行うときの形の決勝は、形が終わりしだい。最後に表彰式
   //   戻り値: {items: [{court, start, end, kind: block|semi|rep|final|award, cls, block, label, names, ids, pinned}], starts: Map(クラス → 開始),
@@ -980,7 +983,7 @@ const KS = (() => {
     const GORD = { kata: 0, kumite: 1 }, gend = (g) => (g === '男子' ? 0 : g === '女子' ? 1 : 2);
     const finCourt = (c) => (known.has(c.final) ? c.final : c.courts[0]);
     const sessOf = (c) => (through && c.event === 'kata' ? 'k' + (c.session || 1) : String(c.session || 1));
-    const gkey = (c) => [sessOf(c), finCourt(c), c.event, c.gender || '混合'].join('|');
+    const gkey = (c) => c.id;   // 決勝はクラスごとに1つの枠（あちこちのコートで行えるように）
     // 手で動かした決勝: そのまとまりの時刻を先に押さえる（コートごとの「使えない時間」）
     const res = new Map(), pins = new Map();   // res: コート → [{s, e}]、pins: まとまり → 開始
     const groupsAll = new Map();
@@ -1045,12 +1048,12 @@ const KS = (() => {
         const grp = new Map();
         all.filter((f) => f.court === court).forEach((f) => { if (!grp.has(f.key)) grp.set(f.key, []); grp.get(f.key).push(f); });
         const gs = [...grp.entries()].map(([k, g]) => ({ k, g, wait: Math.max(...g.map((f) => f.wait)), ready: Math.max(...g.map((f) => f.done)) }))
-          .sort((a, b) => a.wait - b.wait || GORD[a.g[0].c.event] - GORD[b.g[0].c.event] || gend(a.g[0].c.gender) - gend(b.g[0].c.gender));
+          .sort((a, b) => a.wait - b.wait || GORD[a.g[0].c.event] - GORD[b.g[0].c.event] || gend(a.g[0].c.gender) - gend(b.g[0].c.gender) || a.g[0].c.order - b.g[0].c.order);
         let cur = free.get(court) == null ? base : free.get(court), last = cur;
         gs.forEach(({ k, g, wait, ready: rd }) => {
           const dur = g.reduce((x, f) => x + f.sec, 0), c0 = g[0].c, pinned = pins.has(k);
           let s0;
-          if (pinned) { s0 = pins.get(k); if (s0 < rd) early.push({ label: c0.event === 'kata' ? '形' : '組手', at: s0, ready: rd }); }
+          if (pinned) { s0 = pins.get(k); if (s0 < rd) early.push({ label: (c0.event === 'kata' ? '形 ' : '') + c0.name, at: s0, ready: rd }); }
           else { s0 = Math.max(cur, wait); if (hits(s0, s0 + dur)) s0 = Math.max(s0, L.e); s0 = fit(court, s0, dur); cur = s0 + dur; }
           items.push({ court, start: s0, end: s0 + dur, kind: 'final', n: g.length, ids: g.map((f) => f.c.id), pinned,
             label: (c0.event === 'kata' ? '形' : '組手') + (c0.gender && c0.gender !== '混合' ? c0.gender : '') + '決勝',
@@ -2222,14 +2225,37 @@ function renderSched() {
 
   // 表（縦が時刻、横がコート）
   if (!ks.length || !r.items.length) { $('sc-grid').innerHTML = '<div class="empty">表に出す試合がありません。「5 コート」でコートを割り当ててください。</div>'; $('sc-grid').style.gridTemplateColumns = ''; renderSchedList(cls, r); return; }
-  const open = KS.toSec(SC.open), am = KS.toSec(SC.am), pm = KS.toSec(SC.pm);
-  const T20 = 20 * 60, t0 = Math.floor(Math.min(...[open, am].filter((x) => x != null), ...r.items.map((x) => x.start)) / T20) * T20;
-  const t1 = Math.ceil((Math.max(...r.items.map((x) => x.end)) + 10 * 60) / T20) * T20;
-  // 1分の高さ: 表全体が A4 縦くらいになるように（3〜8px）
-  const PX = Math.max(3, Math.min(8, A4H / ((t1 - t0) / 60)));
-  const OFF = 12, y = (sec) => (sec - t0) / 60 * PX + OFF, H = y(t1) + OFF;
-  SC.view = { t0, PX, OFF, r };
+  const open = KS.toSec(SC.open), am = KS.toSec(SC.am), pm = KS.toSec(SC.pm), P = !!SC.print;
+  const T20 = 20 * 60, T5 = 5 * 60;
+  const t0 = Math.floor(Math.min(...[open, am].filter((x) => x != null), ...r.items.map((x) => x.start)) / 600) * 600;
+  const t1 = Math.ceil(Math.max(...r.items.map((x) => x.end)) / T5) * T5;   // 全体の終わりの時刻を、表の一番下に
+  // 昼休みは細い帯に縮め、その分を試合の時間に回す
+  const LN = r.lunch && r.lunch.s > t0 && r.lunch.e < t1 ? r.lunch : null, LH = LN ? (P ? 16 : 24) : 0;
+  const HT = P ? 950 : 1500;   // 表の高さ（印刷は A4 縦に収まる高さ）
+  const PX = (HT - LH) / Math.max(30, (t1 - t0) / 60 - (LN ? (LN.e - LN.s) / 60 : 0));
+  const OFF = 8;
+  const y = (sec) => {
+    if (!LN || sec <= LN.s) return OFF + (sec - t0) / 60 * PX;
+    const ys = OFF + (LN.s - t0) / 60 * PX;
+    return sec >= LN.e ? ys + LH + (sec - LN.e) / 60 * PX : ys + (sec - LN.s) / (LN.e - LN.s) * LH;
+  };
+  // 高さ → 時刻（ドラッグで落とした位置の時刻）
+  const tAt = (yy) => {
+    const z = yy - OFF; if (!LN) return t0 + z / PX * 60;
+    const ys = (LN.s - t0) / 60 * PX;
+    return z <= ys ? t0 + z / PX * 60 : z <= ys + LH ? LN.s + (z - ys) / LH * (LN.e - LN.s) : LN.e + (z - ys - LH) / PX * 60;
+  };
+  let H = y(t1) + OFF;
+  SC.view = { t0, PX, OFF, r, tAt, y };
   const col = (k) => ks.findIndex((x) => x.id === k);
+  // 字の大きさ: 列の幅に合わせて、できるだけ大きく
+  const TW = P ? 40 : 56, W = P ? 718 : Math.max(700, $('sc-grid').parentElement.clientWidth || 1300), colW = (W - TW) / ks.length;
+  const FN = Math.round(Math.max(11, Math.min(P ? 17 : 22, colW / 8))), FS = Math.round(Math.max(9, FN * 0.72));
+  const g0 = $('sc-grid');
+  g0.style.setProperty('--fn', FN + 'px'); g0.style.setProperty('--fs', FS + 'px'); g0.style.setProperty('--ft', (P ? 11 : 13) + 'px');
+  g0.style.width = P ? W + 'px' : '';
+  // 字が何行になるか（日本語は1字がほぼ字の大きさの幅）
+  const linesOf = (len, fs) => Math.max(1, Math.ceil(len * fs / Math.max(30, colW - 12)));
   // 枠をまとめる: 1つのクラスの、同じコートのブロック戦・準決勝・敗者復活は1つの枠にする
   const boxes = [], byKey = new Map();
   r.items.forEach((it) => {
@@ -2242,17 +2268,35 @@ function renderSched() {
       else bx.tags.push([it.kind === 'rep' ? '敗者復活' : it.label, it.start, it.n || 0]);
     } else boxes.push({ ...it });
   });
-  let time = '', cols = ks.map(() => '');
-  for (let t = t0; t <= t1; t += T20) {
-    time += `<span style="top:${y(t)}px">${KS.hm(t).replace(/^0/, '')}</span>`;
-    cols = cols.map((h) => h + `<div class="tt-line" style="top:${y(t)}px"></div>`);
+  if (P) {
+    const fins = boxes.filter((x) => x.kind === 'final').sort((a, b) => (a.court > b.court ? 1 : a.court < b.court ? -1 : a.start - b.start));
+    const keep = new Set(boxes.filter((x) => x.kind !== 'final'));
+    let cur = null;
+    fins.forEach((f) => {
+      const nm = (f.label.startsWith('形') ? '形 ' : '') + f.names[0];
+      if (cur && cur.court === f.court && f.start - cur.end < 60) { cur.end = f.end; cur.names.push(nm); cur.n += f.n; cur.ids.push(...f.ids); cur.pinned = cur.pinned || f.pinned; }
+      else { cur = { ...f, names: [nm], ids: f.ids.slice(), merged: true }; keep.add(cur); }
+    });
+    boxes.length = 0; keep.forEach((x) => boxes.push(x));
   }
+  let time = '', cols = ks.map(() => '');
+  const ticks = [];
+  for (let t = Math.ceil(t0 / T20) * T20; t <= t1; t += T20) if (!LN || t <= LN.s || t >= LN.e) ticks.push(t);
+  if (LN) [LN.s, LN.e].forEach((t) => { if (!ticks.includes(t)) ticks.push(t); });
+  if (!ticks.includes(t1)) ticks.push(t1);
+  ticks.sort((a, b) => a - b).forEach((t) => {
+    time += `<span class="${t === t1 ? 'end' : ''}" style="top:${y(t)}px">${KS.hm(t).replace(/^0/, '')}</span>`;
+    cols = cols.map((h) => h + `<div class="tt-line" style="top:${y(t)}px"></div>`);
+  });
   const shown = new Set(), bottom = ks.map(() => 0), hm = (t) => KS.hm(t).replace(/^0/, '');
   boxes.sort((a, b) => a.start - b.start).forEach((bx) => {
     const i = col(bx.court); if (i < 0) return;
-    const c = bx.cls, lines = bx.kind === 'final' ? 2 : 1 + (bx.tags ? bx.tags.length : 0);
-    // 短い枠も読めるよう、最低の高さをとり、前の枠と重なるときは下へずらす（時刻は枠の中に出す）
-    const minH = 18 + (lines - 1) * 14, hh = Math.max(y(bx.end) - y(bx.start), minH), top = Math.max(y(bx.start), bottom[i]);
+    const c = bx.cls;
+    // 短い枠も読めるよう、最低の高さをとり、前の枠と重なるときは下へずらす
+    const minH = bx.kind === 'class'
+      ? FN * 1.25 * linesOf((c.event === 'kata' ? 2 : 0) + c.name.length + (c.B > 1 ? 2 : 0) + 4, FN) + bx.tags.length * FS * 1.25 + 4
+      : FS * 1.3 * linesOf(bx.kind === 'final' ? bx.names.join('').length + bx.names.length * 1.5 + 3 : 3, FS) + 4;
+    const hh = Math.max(y(bx.end) - y(bx.start), minH), top = Math.max(y(bx.start), bottom[i]);
     bottom[i] = top + hh + 1;
     let cls = 'tt-it', label = '', drag = '';
     if (bx.kind === 'class') {
@@ -2263,7 +2307,8 @@ function renderSched() {
       drag = `draggable="true" data-sc="${esc(c.id)}" data-court="${esc(bx.court)}" data-blks="${bx.blocks.join(',')}"`;
       if (SC.sel === c.id) cls += ' sel';
     } else if (bx.kind === 'final') {
-      cls += ' final'; label = `${esc(bx.label)}${bx.pinned ? '（時刻を固定）' : ''} <span class="tt-n">${bx.n}試合</span><small>${esc(bx.names.join('・'))}</small>`;
+      cls += ' final';
+      label = bx.merged ? `決勝：${esc(bx.names.join('・'))}` : `${esc((bx.label.startsWith('形') ? '形 ' : '') + bx.names.join('・'))} 決勝${bx.pinned ? '<span class="tt-pin">固定</span>' : ''}`;
       drag = `draggable="true" data-fin="${esc(bx.ids.join(','))}" data-court="${esc(bx.court)}"`;
     } else { cls += ' award'; label = '表彰式'; }
     cols[i] += `<div class="${cls}" style="top:${top}px;height:${hh}px" ${drag} title="${esc(KS.hm(bx.start) + '〜' + KS.hm(bx.end))}">${label}</div>`;
@@ -2271,14 +2316,16 @@ function renderSched() {
   // 開始式・昼休みの帯（すべてのコートにまたがる）
   const bands = [], hasPm2 = cls.some((c) => c.session === 2);
   if (open != null && am != null && open < am) bands.push([open, am, '開始式']);
-  if (r.lunch) bands.push([r.lunch.s, r.lunch.e, '昼休み']);
+  if (LN) bands.push([LN.s, LN.e, `昼休み ${hm(LN.s)}〜${hm(LN.e)}`]);
   else if (hasPm2 && pm != null && r.ends[1] != null && r.ends[1] < pm) bands.push([r.ends[1], pm, '昼休み']);
-  $('sc-grid').style.gridTemplateColumns = `56px repeat(${ks.length}, minmax(110px, 1fr))`;
+  H = Math.max(H, ...bottom.map((b) => b + OFF));
+  g0.style.zoom = P && H > HT + 20 ? String((HT + 20) / H) : '';
+  $('sc-grid').style.gridTemplateColumns = `${TW}px repeat(${ks.length}, minmax(${P ? 0 : 100}px, 1fr))`;
   $('sc-grid').innerHTML = `<div class="tt-h"></div>` + ks.map((k) => `<div class="tt-h">${esc(k.code)}<small>${k.is_final ? '決勝用' : esc(k.name || '')}</small></div>`).join('')
     + `<div class="tt-time" style="grid-column:1;grid-row:2;height:${H}px">${time}</div>`
     + cols.map((h, i) => `<div class="tt-col" data-col="${esc(ks[i].id)}" style="grid-column:${i + 2};grid-row:2;height:${H}px">${h}</div>`).join('')
     + `<div style="grid-column:2/-1;grid-row:2;position:relative;pointer-events:none;z-index:0">`
-    + bands.map(([a, b, l]) => `<div class="tt-band" style="left:2px;right:2px;top:${y(a)}px;height:${Math.max(y(b) - y(a), 18)}px">${l}</div>`).join('') + '</div>';
+    + bands.map(([a, b, l]) => `<div class="tt-band" style="left:2px;right:2px;top:${y(a)}px;height:${Math.max(y(b) - y(a), 14)}px;font-size:${y(b) - y(a) < 30 ? 12 : 16}px">${l}</div>`).join('') + '</div>';
   renderSchedList(cls, r);
 }
 // 決勝の一覧（コートと時刻を直せる）
@@ -2362,10 +2409,10 @@ $('sc-save').addEventListener('click', async () => {
 // 印刷: 進行表だけを A4 縦に収める
 $('sc-print').addEventListener('click', () => {
   document.body.classList.add('printing-sc'); $('sc-ptitle').style.display = '';
-  const g = $('sc-grid'); g.style.zoom = Math.min(1, 720 / g.scrollWidth, 1020 / (g.scrollHeight + 40));
-  window.print();
+  SC.print = true; renderSched();
+  setTimeout(() => window.print(), 80);
 });
-window.addEventListener('afterprint', () => { if (!document.body.classList.contains('printing-sc')) return; document.body.classList.remove('printing-sc'); $('sc-ptitle').style.display = 'none'; $('sc-grid').style.zoom = ''; });
+window.addEventListener('afterprint', () => { if (!document.body.classList.contains('printing-sc')) return; document.body.classList.remove('printing-sc'); $('sc-ptitle').style.display = 'none'; SC.print = false; renderSched(); });
 // 形の進め方（変えるとすぐ保存）
 async function saveKata() {
   const mode = $('sc-kata').value, court = mode === 'court' ? ($('sc-kata-court').value || null) : null;
@@ -2419,8 +2466,8 @@ $('sc-grid').addEventListener('drop', (e) => {
   const d = scDrag; scDrag = null; colEl.classList.remove('over');
   const court = colEl.dataset.col;
   const v = SC.view, rect = colEl.getBoundingClientRect(), dropTop = e.clientY - d.dy;
-  if (d.fin) { moveFinal(d.fin, court, v.t0 + (dropTop - rect.top - v.OFF) / v.PX * 60); return; }
-  const at = v.t0 + (dropTop - rect.top - v.OFF) / v.PX * 60;
+  if (d.fin) { moveFinal(d.fin, court, v.tAt(dropTop - rect.top)); return; }
+  const at = v.tAt(dropTop - rect.top);
   // 落とした位置の下にある、ほかのクラスの枠（画面の見た目どおりに判断する）
   const below = [...colEl.querySelectorAll('.tt-it[data-sc]')].filter((b) => b.dataset.sc !== d.id)
     .map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.sc, mid: r.top + r.height / 2 }; })
