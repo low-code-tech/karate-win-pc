@@ -514,7 +514,7 @@
 
       <div class="card">
         <div class="card-h"><h3>コート割当</h3>
-          <p>1ブロック＝1コートです。クラスのブロックは別々のコートで同時に進め、準決勝はブロックのコートで続けて行います（A・B の勝者は A のコート）。決勝用のコートもブロック戦に使い、決勝は午前・午後の試合がすべて終わってから、決勝用のコートでまとめて行います。形の進め方は「6 進行表」で選べます。時間は、選手の入れ替えを含めた1試合を組手<span id="as-ku"></span>分・形<span id="as-ka"></span>分として数えた目安（「6 進行表」で変えられます）で、昼休みや開始式は入っていません（進行表で入れます）。</p></div>
+          <p>1ブロック＝1コートです。クラスのブロックは別々のコートで同時に進め、準決勝はブロックのコートで続けて行います（A・B の勝者は A のコート）。決勝は、午前・午後の試合がすべて終わってから、基本はそのクラスの準決勝を行ったコートで行います（決勝のコートは下の表で変えられます）。形の進め方は「6 進行表」で選べます。時間は、選手の入れ替えを含めた1試合を組手<span id="as-ku"></span>分・形<span id="as-ka"></span>分として数えた目安（「6 進行表」で変えられます）で、昼休みや開始式は入っていません（進行表で入れます）。</p></div>
         <div class="card-b">
           <div class="tb">
             <button class="btn btn-primary" id="ca-auto">自動で割り当てる</button>
@@ -534,7 +534,7 @@
     <div id="p-sched" style="display:none">
       <div class="card">
         <div class="card-h"><h3>時刻の設定</h3>
-          <p>「5 コート」の割当から、試合の時刻を計算します。ブロックは別々のコートで同時に始め、準決勝はブロックのコートで続けて、敗者復活は準決勝のあとに行います。決勝は、午前（午後）の試合がすべて終わってから、決勝用のコートで「形 → 組手男子 → 組手女子」のようにまとめ、最後に表彰式を入れます。表の枠をつかんで別のコートや時刻へ落とすと、コートと順番が変わります。クラスの開始時刻は、下の一覧でも直せます。</p></div>
+          <p>「5 コート」の割当から、試合の時刻を計算します。ブロックは別々のコートで同時に始め、準決勝はブロックのコートで続けて、敗者復活は準決勝のあとに行います。決勝は、午前（午後）の試合がすべて終わってから、基本はそのクラスの準決勝を行ったコートで「形 → 組手男子 → 組手女子」の順に行い、最後に表彰式を入れます。表の枠をつかんで別のコートや時刻へ落とすと、コートと順番が変わります。クラスの開始時刻は、下の一覧でも直せます。</p></div>
         <div class="card-b"><div class="tools" style="margin-bottom:0">
           <div class="filter-field" style="min-width:0"><label for="sc-open">開始式</label><input class="ct-in time" type="time" id="sc-open" /></div>
           <div class="filter-field" style="min-width:0"><label for="sc-am">午前の試合開始</label><input class="ct-in time" type="time" id="sc-am" /></div>
@@ -866,7 +866,7 @@ const KV = (() => {
 
 // <sched> ── コート割当の計算（画面とは切り離してある）──────────────
 // 1ブロック＝1コート。ブロックは別々のコートで同時に進める。準決勝（ブロックの勝者どうし）はブロックのコートで続けて行い、
-// 決勝だけを決勝用のコートで行う。敗者復活は、行う大会だけ、敗者復活のコートで準決勝のあとに行う
+// 決勝は、基本はそのクラスの準決勝を行ったコート（A のコート）で行う。敗者復活は、行う大会だけ、敗者復活のコートで準決勝のあとに行う
 const KS = (() => {
   const pow2 = (n) => { let s = 1; while (s < n) s *= 2; return s; };
   const log2 = (n) => Math.round(Math.log2(n));
@@ -895,22 +895,17 @@ const KS = (() => {
   //   opt.kataMode: mixed 組手と混ぜる / first 形を午前の最初にまとめる / court 形は opt.kataCourt で通して行う
   //   午前・午後ごとに、クラスの並びの順に、空く時刻が早い「並んだコート」へブロックを入れる（4ブロックなら並んだ4面）。
   //   決勝用のコートもブロック戦に使う（決勝は、その部の試合がすべて終わってから行う）。形を通して行うコートは組手に使わない
-  //   決勝: ブロックと同じ会場の決勝用コートのうち合計の少ないほう（無ければ未定）。敗者復活: A ブロックのコート
+  //   決勝: そのクラスの準決勝を行うコート（A ブロックのコート）。敗者復活: A ブロックのコート
   //   戻り値: Map(クラス id → {courts: [A のコート, B のコート, …], order, session, final, rep})
   function autoAssign(classes, courts, set, rep, opt) {
     opt = opt || {};
     const out = new Map(); if (!courts.length) return out;
     const mode = opt.kataMode || 'mixed', kc = mode === 'court' && courts.some((k) => k.id === opt.kataCourt) ? opt.kataCourt : null;
     let pool = courts.filter((k) => k.id !== kc); if (!pool.length) pool = courts;
-    const fins = courts.filter((k) => k.is_final), fload = new Map(courts.map((k) => [k.id, 0]));
     // 並べ方: first のときは形を午前に入れ、午前の最初に並べる
     const list0 = classes.map((c) => ({ ...c, s0: c.session || 1, session: mode === 'first' && c.event === 'kata' ? 1 : (c.session || 1) }));
-    const pickFinal = (c, t, venue) => {
-      const same = fins.filter((k) => k.venue === venue), cands = same.length ? same : fins;
-      if (!t.final || !cands.length) return null;
-      const f = cands.reduce((a, k) => (a == null || fload.get(k.id) < fload.get(a.id) ? k : a), null).id;
-      fload.set(f, fload.get(f) + t.sec); return f;
-    };
+    // 決勝のコート: そのクラスの準決勝を行うコート（A ブロックのコート。A・B の勝者どうし、A〜D の勝者どうしは A のコートで行う）
+    const pickFinal = (c, t, crt) => (t.final ? crt[0] || null : null);
     [1, 2].forEach((sess) => {
       const free = new Map(pool.map((k) => [k.id, 0]));
       const list = list0.filter((c) => c.session === sess)
@@ -934,8 +929,7 @@ const KS = (() => {
           if (rep && t.rep) use.set(crt[0], (use.get(crt[0]) || 0) + t.rep * t.sec);
           use.forEach((sec, id) => free.set(id, best.start + sec));
         }
-        const venue = (courts.find((k) => k.id === crt[0]) || {}).venue;
-        out.set(c.id, { courts: crt, order: idx + 1, session: sess, final: pickFinal(c, t, venue), rep: rep && t.rep ? crt[0] : null });
+        out.set(c.id, { courts: crt, order: idx + 1, session: sess, final: pickFinal(c, t, crt), rep: rep && t.rep ? crt[0] : null });
       });
     });
     return out;
@@ -2498,8 +2492,11 @@ function moveClass(id, blks, from, court, at, beforeId) {
   const ks = savedCourts(), ix = (k) => ks.findIndex((x) => x.id === k), delta = ix(court) - ix(from);
   // コート: 全ブロックを同じだけずらす。ずらせないとき（端からはみ出す）は、つかんだブロックだけ
   const shifted = a.courts.map((k) => (ix(k) >= 0 && ks[ix(k) + delta] ? ks[ix(k) + delta].id : null));
+  const semi0 = a.courts[0];
   if (delta && shifted.every(Boolean)) a.courts = shifted;
   else (blks.length ? blks : a.courts.map((x, b) => (x === from ? b : -1)).filter((b) => b >= 0)).forEach((b) => { a.courts[b] = court; });
+  // 決勝が準決勝のコート（A のコート）のままなら、決勝もいっしょに移す。手で別のコートにした決勝はそのまま
+  if (!a.final || a.final === semi0) a.final = a.courts[0];
   // 時刻: 5分きざみ。昼休みの中なら昼休みのあと
   const lunch = KS.toSec(SC.lunch), pm = KS.toSec(SC.pm);
   at = Math.round(at / 300) * 300;
