@@ -260,6 +260,10 @@
   .tt-it{position:absolute;z-index:1;left:2px;right:2px;border-radius:4px;padding:1px 4px;font-size:var(--fn,14px);font-weight:900;line-height:1.25;overflow:hidden;cursor:pointer;color:#fff;border:1px solid rgba(0,0,0,.15);word-break:break-all}
   .tt-it small{display:block;font-size:var(--fs,11px);font-weight:700;opacity:.95;line-height:1.25}
   .tt-it.final,.tt-it.award{font-size:var(--fs,11px);line-height:1.3}
+  .tt-it .ln1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tt-it .ln1.fx{display:flex;align-items:center;gap:3px}
+  .tt-it .nmx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .tt-it .fx .tt-n{flex:none}
   .tt-pin{display:inline-block;margin-left:3px;padding:0 3px;border-radius:3px;background:rgba(0,0,0,.15);font-size:.85em}
   .tt-it.m{background:#2f8fd6}.tt-it.f{background:#c2207f}.tt-it.x{background:#2b3a8f}
   .tt-it.semi{filter:brightness(1.15);border:2px dashed rgba(255,255,255,.8)}
@@ -2248,12 +2252,15 @@ function renderSched() {
   let H = y(t1) + OFF;
   SC.view = { t0, PX, OFF, r, tAt, y };
   const col = (k) => ks.findIndex((x) => x.id === k);
-  // 字の大きさ: 列の幅に合わせて、できるだけ大きく
+  // 字の大きさ: 固定（画面 15px・印刷 12px）。入らない名前は後ろを「…」で切る
   const TW = P ? 40 : 56, W = P ? 718 : Math.max(700, $('sc-grid').parentElement.clientWidth || 1300), colW = (W - TW) / ks.length;
-  const FN = Math.round(Math.max(11, Math.min(P ? 17 : 22, colW / 8))), FS = Math.round(Math.max(9, FN * 0.72));
+  const FN = P ? 12 : 15, FS = P ? 10 : 12;
   const g0 = $('sc-grid');
   g0.style.setProperty('--fn', FN + 'px'); g0.style.setProperty('--fs', FS + 'px'); g0.style.setProperty('--ft', (P ? 11 : 13) + 'px');
   g0.style.width = P ? W + 'px' : '';
+  // 表の中のクラス名は短く（小学3年生男子一部 → 小3男子一部、小学1・2年生女子 → 小1・2女子）。正式な名前は枠にマウスを重ねると出る
+  const short = (nm) => String(nm).replace(/年生/g, '年').replace(/(小学|中学)(\d(?:・\d)?)年/g, (m, a, n) => a[0] + n)
+    .replace(/(小学|中学)生/g, '$1').replace(/高校生/g, '高校').replace(/[（(](\d+)才以上[)）]/g, '$1+');
   // 字が何行になるか（日本語は1字がほぼ字の大きさの幅）
   const linesOf = (len, fs) => Math.max(1, Math.ceil(len * fs / Math.max(30, colW - 12)));
   // 枠をまとめる: 1つのクラスの、同じコートのブロック戦・準決勝・敗者復活は1つの枠にする
@@ -2273,7 +2280,7 @@ function renderSched() {
     const keep = new Set(boxes.filter((x) => x.kind !== 'final'));
     let cur = null;
     fins.forEach((f) => {
-      const nm = (f.label.startsWith('形') ? '形 ' : '') + f.names[0];
+      const nm = (f.label.startsWith('形') ? '形 ' : '') + short(f.names[0]);
       if (cur && cur.court === f.court && f.start - cur.end < 60) { cur.end = f.end; cur.names.push(nm); cur.n += f.n; cur.ids.push(...f.ids); cur.pinned = cur.pinned || f.pinned; }
       else { cur = { ...f, names: [nm], ids: f.ids.slice(), merged: true }; keep.add(cur); }
     });
@@ -2293,25 +2300,27 @@ function renderSched() {
     const i = col(bx.court); if (i < 0) return;
     const c = bx.cls;
     // 短い枠も読めるよう、最低の高さをとり、前の枠と重なるときは下へずらす
-    const minH = bx.kind === 'class'
-      ? FN * 1.25 * linesOf((c.event === 'kata' ? 2 : 0) + c.name.length + (c.B > 1 ? 2 : 0) + 4, FN) + bx.tags.length * FS * 1.25 + 4
-      : FS * 1.3 * linesOf(bx.kind === 'final' ? bx.names.join('').length + bx.names.length * 1.5 + 3 : 3, FS) + 4;
+    // クラス名と試合数は1行。列の幅に入るよう、枠ごとに字の大きさを合わせる（準決勝・敗者復活の行は、入る高さがあるときだけ見える）
+    const fb = bx.kind === 'class' ? FN : FS;
+    const minH = bx.kind === 'class' ? fb * 1.3 + 4
+      : bx.merged ? FS * 1.3 * linesOf(bx.names.join('').length + bx.names.length * 1.5 + 3, FS) + 4 : FS * 1.35 + 4;
     const hh = Math.max(y(bx.end) - y(bx.start), minH), top = Math.max(y(bx.start), bottom[i]);
     bottom[i] = top + hh + 1;
     let cls = 'tt-it', label = '', drag = '';
     if (bx.kind === 'class') {
       cls += ' ' + (c.event === 'kata' || c.gender === '混合' ? 'x' : c.gender === '女子' ? 'f' : 'm');
       const blk = c.B > 1 && bx.blocks.length ? ' ' + bx.blocks.map((b) => LETTER[b]).join('・') : '';
-      label = `${esc((c.event === 'kata' ? '形 ' : '') + c.name)}${blk} <span class="tt-n">${bx.n}試合</span>`
+      label = `<span class="ln1 fx" style="font-size:${fb}px"><span class="nmx">${esc((c.event === 'kata' ? '形 ' : '') + short(c.name))}${blk}</span><span class="tt-n">${bx.n}試合</span></span>`
         + bx.tags.map(([t, s0, n]) => `<small>${esc(t)}（${n}試合）</small>`).join('');
       drag = `draggable="true" data-sc="${esc(c.id)}" data-court="${esc(bx.court)}" data-blks="${bx.blocks.join(',')}"`;
       if (SC.sel === c.id) cls += ' sel';
     } else if (bx.kind === 'final') {
       cls += ' final';
-      label = bx.merged ? `決勝：${esc(bx.names.join('・'))}` : `${esc((bx.label.startsWith('形') ? '形 ' : '') + bx.names.join('・'))} 決勝${bx.pinned ? '<span class="tt-pin">固定</span>' : ''}`;
+      label = bx.merged ? `決勝：${esc(bx.names.join('・'))}` : `<span class="ln1">${esc((bx.label.startsWith('形') ? '形 ' : '') + short(bx.names.join('・')))} 決勝${bx.pinned ? '<span class="tt-pin">固定</span>' : ''}</span>`;
       drag = `draggable="true" data-fin="${esc(bx.ids.join(','))}" data-court="${esc(bx.court)}"`;
     } else { cls += ' award'; label = '表彰式'; }
-    cols[i] += `<div class="${cls}" style="top:${top}px;height:${hh}px" ${drag} title="${esc(KS.hm(bx.start) + '〜' + KS.hm(bx.end))}">${label}</div>`;
+    const full = c ? (c.event === 'kata' ? '形 ' : '') + c.name + '　' : bx.kind === 'final' ? bx.names.join('・') + ' 決勝　' : '';
+    cols[i] += `<div class="${cls}" style="top:${top}px;height:${hh}px" ${drag} title="${esc(full + KS.hm(bx.start) + '〜' + KS.hm(bx.end))}">${label}</div>`;
   });
   // 開始式・昼休みの帯（すべてのコートにまたがる）
   const bands = [], hasPm2 = cls.some((c) => c.session === 2);
