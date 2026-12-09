@@ -6,7 +6,10 @@
 <meta name="robots" content="noindex" />
 <title>Karate Win｜大会設定</title>
 <!--
-  Karate Win 大会設定画面 admin-tournaments.html  v1.9 (2026-12-09)
+  Karate Win 大会設定画面 admin-tournaments.html  v2.0 (2026-12-09)
+  v2.0: 大会事務局を「主催道場の管理者」から「運営が大会ごとに登録したアカウント」に変更（kw_office_v2.sql が必要）。
+        事務局には担当の大会だけを一覧に出す／運営は各大会の「大会事務局」欄でメールアドレスから事務局を登録・解除できる／
+        事務局でも運営でもないアカウントには案内だけを出す／運営は最初の画面で事務局アカウントを登録できる。主催道場は表示用の情報になった。
   v1.9: クラス欄のボタン「クラス名と学年・性別を点検」を「クラス名から学年・性別を自動で合わせる」に改名（動きは同じ）。
   運営と、その大会の主催道場の管理者が使う。ログインは申込管理画面（admin-entries）と同じ。
 
@@ -2444,7 +2447,7 @@ const CFG = {
   CARD_READY: false
 };
 let sb = null, user = null;
-let T = [], SET = {}, DOJOS = [], CLS = [], SUM = null, cur = null;   // cur: 大会ID / 'new' / null
+let T = [], SET = {}, DOJOS = [], CLS = [], SUM = null, cur = null, ROLE = { admin: false, office: false, tournaments: [] };   // cur: 大会ID / 'new' / null
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // 学年の番号は kw_grade_no と同じ（年少 -2 〜 年長 0、小学 1〜6、中学 7〜9、高校 10〜12、一般 13）
@@ -2509,11 +2512,17 @@ async function loadAll() {
   ]);
   if (t.error) toast('大会の読み込みに失敗: ' + errText(t.error), true);
   if (s.error) toast('申込設定の読み込みに失敗: ' + errText(s.error), true);
-  T = t.data || []; DOJOS = d.data || []; SET = {};
+  const r = await sb.rpc('kw_entry_my_role');
+  if (r.error) toast('立場の確認に失敗しました。kw_office_v2.sql が実行されているか確かめてください: ' + errText(r.error), true);
+  ROLE = (r.data && r.data.ok) ? r.data : { admin: false, office: false, tournaments: [] };
+  // 運営はすべての大会、事務局は担当の大会だけ
+  T = (t.data || []).filter((x) => ROLE.admin || (ROLE.tournaments || []).includes(x.id)); DOJOS = d.data || []; SET = {};
   (s.data || []).forEach((x) => { SET[x.tournament_id] = x; });
   renderList();
 }
 function renderList() {
+  $('new').style.display = (ROLE.admin || ROLE.office) ? '' : 'none';
+  if (!ROLE.admin && !ROLE.office) { $('tlist').innerHTML = '<p class="note">このアカウントは、大会事務局として登録されていません。</p>'; return; }
   $('tlist').innerHTML = T.length ? T.map((t) => {
     const st = SET[t.id] ? SET[t.id].entry_status : 'none';
     return `<button data-id="${esc(t.id)}" class="${cur === t.id ? 'on' : ''}"><div class="nm">${esc(t.name)}</div>
@@ -2537,7 +2546,24 @@ $('new').onclick = () => select('new');
 //  大会と申込設定
 // ══════════════════════════════════════════════
 function renderDetail() {
-  if (!cur) { $('detail').innerHTML = '<div class="card"><h1>大会設定</h1><p class="note">左の一覧から大会を選ぶか、「新しい大会を登録」を押してください。</p></div>'; return; }
+  if (!cur && !ROLE.admin && !ROLE.office) { $('detail').innerHTML = '<div class="card"><h1>大会設定</h1><div class="notice warn" style="margin-top:12px">このアカウントは、大会事務局として登録されていません。大会を登録するには、Karate Win 運営による事務局の登録が必要です。運営へご連絡ください。</div></div>'; return; }
+  if (!cur) {
+    $('detail').innerHTML = '<div class="card"><h1>大会設定</h1><p class="note">左の一覧から大会を選ぶか、「新しい大会を登録」を押してください。</p></div>' + (ROLE.admin ? `
+      <div class="card"><h2>運営：事務局アカウントの登録</h2>
+        <p class="note" style="margin-bottom:12px">主催者であることを確かめたアカウントを、事務局として登録します。登録されたアカウントは、この画面で新しい大会を登録でき、登録した大会の事務局になります。すでにある大会の担当にするときは、その大会の「大会事務局」欄から登録してください。</p>
+        <div class="bar" style="margin-top:0"><input type="email" id="or-mail" placeholder="事務局のメールアドレス" style="max-width:340px" /><button class="btn primary" id="or-add">事務局アカウントとして登録</button></div>
+        <div id="or-msg"></div></div>` : '');
+    if ($('or-add')) $('or-add').onclick = async () => {
+      const mail = $('or-mail').value.trim(); if (!mail) { $('or-mail').focus(); return; }
+      $('or-add').disabled = true;
+      const r = await sb.rpc('kw_office_register', { p_email: mail });
+      $('or-add').disabled = false;
+      $('or-msg').innerHTML = (r.error || !r.data || !r.data.ok)
+        ? `<div class="notice err" style="margin-top:10px">${esc(r.error ? errText(r.error) : (OFFICE_MSG[r.data && r.data.code] || '登録できませんでした'))}</div>`
+        : `<div class="notice info" style="margin-top:10px">${esc(mail)} を事務局アカウントとして登録しました。</div>`;
+    };
+    return;
+  }
   const isNew = cur === 'new';
   const t = isNew ? { name: '', date_start: '', date_end: '', venue: '', organizer_dojo_id: '', is_public: false } : T.find((x) => x.id === cur);
   if (!t) { cur = null; renderDetail(); return; }
@@ -2554,7 +2580,7 @@ function renderDetail() {
       <div class="field"><label for="t-venue">会場<span class="req">必須</span></label><input type="text" id="t-venue" maxlength="100" placeholder="2会場の場合は両方の会場名" value="${esc(t.venue || '')}" /></div>
       <div class="field"><label for="t-dojo">主催道場</label>
         <select id="t-dojo"><option value="">（指定しない）</option>${DOJOS.map((d) => `<option value="${esc(d.id)}" ${d.id === t.organizer_dojo_id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>
-        <p class="note">主催道場の管理者は、この大会の設定と申込を扱えます（大会事務局）。</p></div>
+        <p class="note">表示用の情報です。この大会を扱える人（大会事務局）は、下の「大会事務局」欄で決まります。</p></div>
       <div class="field"><span class="lbl">観客アプリでの表示</span>
         <div class="radio"><label><input type="checkbox" id="t-public" ${t.is_public ? 'checked' : ''} /> 観客アプリの大会一覧に出す</label></div></div>
     </div>
@@ -2581,7 +2607,7 @@ function renderDetail() {
     <div class="bar"><button class="btn primary" id="save">${isNew ? 'この内容で登録する' : '大会と申込設定を保存'}</button>
       ${isNew ? '<button class="btn ghost" id="cancel-new">やめる</button>' : ''}</div>
   </div>
-  ${isNew ? '' : `<div class="card" id="c-classes"></div><div class="card" id="c-qr"></div><div class="card" id="c-sum"></div>`}`;
+  ${isNew ? '' : `<div class="card" id="c-office"></div><div class="card" id="c-classes"></div><div class="card" id="c-qr"></div><div class="card" id="c-sum"></div>`}`;
 
   const drawFee = () => {
     const card = document.querySelector('input[name=pay]:checked').value === 'card';
@@ -2599,7 +2625,7 @@ function renderDetail() {
   document.querySelectorAll('input[name=pay]').forEach((r) => { r.onchange = drawFee; });
   if ($('cancel-new')) $('cancel-new').onclick = () => select(null);
   $('save').onclick = saveTournament;
-  if (!isNew) { renderClasses(); renderQr(); renderSummary(); }
+  if (!isNew) { renderClasses(); renderQr(); renderSummary(); loadOffices(); }
 }
 
 async function saveTournament() {
@@ -2650,6 +2676,43 @@ function confirmBox(title, text, okLabel) {
       <div class="bar"><button class="btn primary" id="m-ok">${esc(okLabel)}</button><button class="btn ghost" id="m-no">やめる</button></div>`);
     $('m-ok').onclick = () => { hideModal(); res(true); }; $('m-no').onclick = () => { hideModal(); res(false); };
   });
+}
+
+// ══════════════════════════════════════════════
+//  大会事務局（この大会を扱えるアカウント）
+// ══════════════════════════════════════════════
+const OFFICE_MSG = { forbidden: '運営のアカウントでのみ操作できます', no_account: 'このメールアドレスのアカウントが見つかりません。先にアカウントを作ってください', no_tournament: '大会が見つかりません' };
+async function loadOffices() {
+  const id = cur; $('c-office').innerHTML = '<h2>大会事務局</h2><p class="note">読み込んでいます…</p>';
+  const r = await sb.rpc('kw_tournament_office_list', { p_tournament: id });
+  if (cur !== id || !$('c-office')) return;
+  const users = (!r.error && r.data && r.data.ok) ? r.data.users : null;
+  $('c-office').innerHTML = `<h2>大会事務局<span class="muted" style="font-size:14px;font-weight:600">この大会の設定・クラス・申込を扱えるアカウントです（運営はすべての大会を扱えます）。</span></h2>
+    ${users == null ? `<div class="notice err">事務局の一覧を読み込めませんでした${r.error ? ': ' + esc(errText(r.error)) : ''}</div>` :
+      users.length ? `<table><thead><tr><th>メールアドレス</th><th>登録日</th>${ROLE.admin ? '<th></th>' : ''}</tr></thead><tbody>${users.map((u) => `<tr><td><b>${esc(u.email || '(メール不明)')}</b></td><td class="muted">${esc(toLocalInput(u.added_at).slice(0, 10))}</td>
+        ${ROLE.admin ? `<td style="text-align:right"><button class="btn danger" data-off="${esc(u.user_id)}" data-mail="${esc(u.email || '')}" style="padding:6px 12px">外す</button></td>` : ''}</tr>`).join('')}</tbody></table>` :
+      '<div class="notice warn">この大会の事務局は、まだ登録されていません。いまは運営だけが扱えます。</div>'}
+    ${ROLE.admin ? `<div class="bar"><input type="email" id="of-mail" placeholder="事務局のメールアドレス" style="max-width:340px" />
+      <button class="btn primary" id="of-add">事務局として登録</button></div>
+      <p class="note">登録できるのは、すでにアカウントがあるメールアドレスだけです。主催者であることを確かめてから登録してください。</p><div id="of-msg"></div>` :
+      '<p class="note">事務局の追加・変更は、Karate Win 運営へご連絡ください。</p>'}`;
+  if (!ROLE.admin) return;
+  $('of-add').onclick = async () => {
+    const mail = $('of-mail').value.trim(); if (!mail) { $('of-mail').focus(); return; }
+    $('of-add').disabled = true;
+    const a = await sb.rpc('kw_tournament_office_add', { p_tournament: id, p_email: mail });
+    if (a.error || !a.data || !a.data.ok) {
+      $('of-add').disabled = false;
+      $('of-msg').innerHTML = `<div class="notice err" style="margin-top:10px">${esc(a.error ? errText(a.error) : (OFFICE_MSG[a.data && a.data.code] || '登録できませんでした'))}</div>`; return;
+    }
+    toast(mail + ' を事務局として登録しました'); loadOffices();
+  };
+  $('c-office').querySelectorAll('[data-off]').forEach((b) => { b.onclick = async () => {
+    if (!(await confirmBox('事務局から外す', `${b.dataset.mail} を、この大会の事務局から外します。ほかの大会の担当はそのままです。`, '外す'))) return;
+    const d = await sb.rpc('kw_tournament_office_remove', { p_tournament: id, p_user: b.dataset.off });
+    if (d.error || !d.data || !d.data.ok) { toast('外せませんでした: ' + (d.error ? errText(d.error) : OFFICE_MSG[d.data && d.data.code] || ''), true); return; }
+    toast('事務局から外しました'); loadOffices();
+  }; });
 }
 
 // ══════════════════════════════════════════════
