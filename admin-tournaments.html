@@ -6,7 +6,9 @@
 <meta name="robots" content="noindex" />
 <title>Karate Win｜大会設定</title>
 <!--
-  Karate Win 大会設定画面 admin-tournaments.html  v2.0 (2026-12-09)
+  Karate Win 大会設定画面 admin-tournaments.html  v2.1 (2026-12-09)
+  v2.1: 運営の最初の画面に、ホームページ（/apply）から届いた「利用申込」の一覧を追加（kw_org_apply_v1.sql が必要）。
+        状況（新規・確認中・アカウント発行済み・見送り）とメモを付けられ、事務局アカウントの登録欄へメールアドレスを送れる。
   v2.0: 大会事務局を「主催道場の管理者」から「運営が大会ごとに登録したアカウント」に変更（kw_office_v2.sql が必要）。
         事務局には担当の大会だけを一覧に出す／運営は各大会の「大会事務局」欄でメールアドレスから事務局を登録・解除できる／
         事務局でも運営でもないアカウントには案内だけを出す／運営は最初の画面で事務局アカウントを登録できる。主催道場は表示用の情報になった。
@@ -2552,7 +2554,9 @@ function renderDetail() {
       <div class="card"><h2>運営：事務局アカウントの登録</h2>
         <p class="note" style="margin-bottom:12px">主催者であることを確かめたアカウントを、事務局として登録します。登録されたアカウントは、この画面で新しい大会を登録でき、登録した大会の事務局になります。すでにある大会の担当にするときは、その大会の「大会事務局」欄から登録してください。</p>
         <div class="bar" style="margin-top:0"><input type="email" id="or-mail" placeholder="事務局のメールアドレス" style="max-width:340px" /><button class="btn primary" id="or-add">事務局アカウントとして登録</button></div>
-        <div id="or-msg"></div></div>` : '');
+        <div id="or-msg"></div></div>
+      <div class="card" id="c-apps"><h2>運営：利用申込（ホームページから）</h2><p class="note">読み込んでいます…</p></div>` : '');
+    if (ROLE.admin) loadApps();
     if ($('or-add')) $('or-add').onclick = async () => {
       const mail = $('or-mail').value.trim(); if (!mail) { $('or-mail').focus(); return; }
       $('or-add').disabled = true;
@@ -2676,6 +2680,58 @@ function confirmBox(title, text, okLabel) {
       <div class="bar"><button class="btn primary" id="m-ok">${esc(okLabel)}</button><button class="btn ghost" id="m-no">やめる</button></div>`);
     $('m-ok').onclick = () => { hideModal(); res(true); }; $('m-no').onclick = () => { hideModal(); res(false); };
   });
+}
+
+// ══════════════════════════════════════════════
+//  利用申込（ホームページ /apply から届いたもの。運営のみ）
+// ══════════════════════════════════════════════
+const APP_STATUS = { new: '新規', checking: '確認中', issued: 'アカウント発行済み', declined: '見送り' };
+const APP_BADGE = { new: 'b-draft', checking: 'b-draft', issued: 'b-open', declined: 'b-none' };
+const ORG_TYPE = { federation: '連盟・協会', dojo: '道場・会派', committee: '大会実行委員会', school: '学校・部活動', other: 'その他' };
+const FEAT = { entry: '申込受付', bracket: 'トーナメント表', timer: 'タイマー', live: '試合速報', video: '試合動画' };
+let APPS = [], appFilter = 'open';
+async function loadApps() {
+  const r = await sb.rpc('kw_org_app_list');
+  if (!$('c-apps')) return;
+  if (r.error || !r.data || !r.data.ok) { $('c-apps').innerHTML = `<h2>運営：利用申込（ホームページから）</h2><div class="notice err">読み込めませんでした${r.error ? ': ' + esc(errText(r.error)) + '（kw_org_apply_v1.sql が実行されているか確かめてください）' : ''}</div>`; return; }
+  APPS = r.data.items || []; renderApps();
+}
+function renderApps() {
+  const list = APPS.filter((a) => appFilter === 'all' || a.status === 'new' || a.status === 'checking');
+  const nNew = APPS.filter((a) => a.status === 'new').length;
+  $('c-apps').innerHTML = `<h2>運営：利用申込（ホームページから）${nNew ? `<span class="badge b-draft">新規 ${nNew}件</span>` : ''}
+      <select id="ap-filter" style="width:auto;margin-left:auto;height:40px"><option value="open" ${appFilter === 'open' ? 'selected' : ''}>対応中（新規・確認中）</option><option value="all" ${appFilter === 'all' ? 'selected' : ''}>すべて</option></select></h2>
+    <p class="note" style="margin-bottom:12px">主催者であることは、申込に書かれた連絡先ではなく、主催団体が公開している連絡先で確かめてください（運営者マニュアル4章）。</p>
+    ${list.length ? list.map((a) => `<div style="border:2px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><b style="font-size:17px">${esc(a.t_name)}</b><span class="badge ${APP_BADGE[a.status]}">${APP_STATUS[a.status]}</span>
+        <span class="muted" style="margin-left:auto;font-size:14px">受付 ${esc(toLocalInput(a.created_at).replace('T', ' '))}</span></div>
+      <table style="margin-bottom:10px"><tbody>
+        <tr><th style="width:150px">主催団体</th><td>${esc(a.org_name)}（${esc(ORG_TYPE[a.org_type] || a.org_type)}）${a.org_contact ? `<br><span class="muted">公開の連絡先: ${esc(a.org_contact)}</span>` : ''}</td></tr>
+        <tr><th>ご担当者</th><td>${esc(a.person_name)}　${esc(a.email)}　${esc(a.phone)}</td></tr>
+        <tr><th>大会</th><td>${esc(a.t_date || '開催日未定')}　${esc(a.t_venue || '')}${a.t_players ? '　選手 ' + esc(a.t_players) : ''}<br><span class="muted">使いたい機能: ${esc((a.features || []).map((f) => FEAT[f] || f).join('・') || 'なし')}</span></td></tr>
+        ${a.message ? `<tr><th>ご質問など</th><td style="white-space:pre-wrap">${esc(a.message)}</td></tr>` : ''}
+      </tbody></table>
+      <div class="grid" style="grid-template-columns:220px 1fr;gap:10px;align-items:start">
+        <select data-ap-st="${esc(a.id)}">${Object.keys(APP_STATUS).map((k) => `<option value="${k}" ${a.status === k ? 'selected' : ''}>${APP_STATUS[k]}</option>`).join('')}</select>
+        <input type="text" data-ap-memo="${esc(a.id)}" maxlength="2000" placeholder="メモ（確認した日・相手・方法など）" value="${esc(a.admin_memo || '')}" />
+      </div>
+      <div class="bar" style="margin-top:10px"><button class="btn primary" data-ap-save="${esc(a.id)}" style="padding:8px 16px">状況とメモを保存</button>
+        <button class="btn ghost" data-ap-mail="${esc(a.email)}" style="padding:8px 16px">このメールアドレスを事務局登録欄へ</button></div>
+    </div>`).join('') : `<p class="muted">${appFilter === 'all' ? '利用申込はまだありません。' : '対応中の利用申込はありません。'}</p>`}`;
+  $('ap-filter').onchange = () => { appFilter = $('ap-filter').value; renderApps(); };
+  $('c-apps').querySelectorAll('[data-ap-save]').forEach((b) => { b.onclick = async () => {
+    const id = b.dataset.apSave, st = $('c-apps').querySelector(`[data-ap-st="${id}"]`).value, memo = $('c-apps').querySelector(`[data-ap-memo="${id}"]`).value;
+    b.disabled = true;
+    const r = await sb.rpc('kw_org_app_update', { p_id: id, p_status: st, p_memo: memo });
+    b.disabled = false;
+    if (r.error || !r.data || !r.data.ok) { toast('保存できませんでした: ' + (r.error ? errText(r.error) : (r.data && r.data.code)), true); return; }
+    const a = APPS.find((x) => x.id === id); if (a) { a.status = st; a.admin_memo = memo; }
+    toast('保存しました'); renderApps();
+  }; });
+  $('c-apps').querySelectorAll('[data-ap-mail]').forEach((b) => { b.onclick = () => {
+    $('or-mail').value = b.dataset.apMail; $('or-mail').scrollIntoView({ block: 'center' }); $('or-mail').focus();
+    toast('Supabase でこのアドレスのアカウントを作ってから、「事務局アカウントとして登録」を押してください');
+  }; });
 }
 
 // ══════════════════════════════════════════════
