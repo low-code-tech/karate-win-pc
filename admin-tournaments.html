@@ -6,7 +6,10 @@
 <meta name="robots" content="noindex" />
 <title>Karate Win｜大会設定</title>
 <!--
-  Karate Win 大会設定画面 admin-tournaments.html  v2.1 (2026-12-09)
+  Karate Win 大会設定画面 admin-tournaments.html  v2.2 (2026-12-09)
+  v2.2: 事務局アカウントを招待メールで発行（Edge Function office-invite と kw_office_invite_v1.sql が必要）。
+        利用申込・事務局アカウントの登録・大会事務局の各欄に「招待メールを送る」を追加。
+        招待メール・パスワード再設定メールのリンクから来たときは「パスワードを決める」画面を出す。ログイン画面に「パスワードを忘れた方」を追加。
   v2.1: 運営の最初の画面に、ホームページ（/apply）から届いた「利用申込」の一覧を追加（kw_org_apply_v1.sql が必要）。
         状況（新規・確認中・アカウント発行済み・見送り）とメモを付けられ、事務局アカウントの登録欄へメールアドレスを送れる。
   v2.0: 大会事務局を「主催道場の管理者」から「運営が大会ごとに登録したアカウント」に変更（kw_office_v2.sql が必要）。
@@ -123,6 +126,17 @@
     <div class="field"><label for="l-pass">パスワード</label><input type="password" id="l-pass" autocomplete="current-password" /></div>
     <div id="l-msg"></div>
     <button class="btn primary full" id="l-go">ログイン</button>
+    <p style="text-align:center;margin-top:14px"><button class="btn ghost" id="l-forgot" style="border:none;color:var(--blue);text-decoration:underline;padding:6px">パスワードを忘れた方</button></p>
+  </div>
+</div>
+
+<div class="login" id="v-pw" style="display:none">
+  <div class="card">
+    <h1 id="pw-title">パスワードを決める</h1><p class="note" id="pw-lead" style="margin-bottom:18px"></p>
+    <div class="field"><label for="pw-1">新しいパスワード（8文字以上）</label><input type="password" id="pw-1" autocomplete="new-password" /></div>
+    <div class="field"><label for="pw-2">もう一度入力</label><input type="password" id="pw-2" autocomplete="new-password" /></div>
+    <div id="pw-msg"></div>
+    <button class="btn primary full" id="pw-go">このパスワードにする</button>
   </div>
 </div>
 
@@ -2476,20 +2490,67 @@ const entryBase = () => { try { return localStorage.getItem('kw_entry_base') || 
 // ══════════════════════════════════════════════
 //  ログイン
 // ══════════════════════════════════════════════
+// 招待メール・パスワード再設定メールのリンクから来たか（URL の # の部分。supabase-js が読む前に控える）
+const AUTH_LINK = (() => { try { const h = new URLSearchParams(location.hash.slice(1)); return { type: h.get('type') || '', err: h.get('error_description') || h.get('error') || '' }; } catch (e) { return { type: '', err: '' }; } })();
+let SETPW = AUTH_LINK.type === 'invite' || AUTH_LINK.type === 'recovery' ? AUTH_LINK.type : '';
+const pageUrl = () => location.origin + location.pathname;
 async function init() {
   try {
     sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
     const { data: { session } } = await sb.auth.getSession();
-    if (session) { user = session.user; await showMain(); } else showLogin();
+    if (AUTH_LINK.err) {
+      try { history.replaceState(null, '', pageUrl()); } catch (e) {}
+      showLogin();
+      $('l-msg').innerHTML = '<div class="notice err">メールのリンクが古いか、すでに使われています。招待メールの場合は Karate Win 運営に送り直しを、パスワードの再設定の場合は「パスワードを忘れた方」からやり直してください。</div>';
+    } else if (session && SETPW) { user = session.user; showSetPassword(); }
+    else if (session) { user = session.user; await showMain(); } else showLogin();
     sb.auth.onAuthStateChange((ev, s) => {
-      if (ev === 'SIGNED_IN' && s && !user) { user = s.user; showMain(); }
+      if (ev === 'PASSWORD_RECOVERY' && s) { SETPW = 'recovery'; user = s.user; showSetPassword(); }
+      else if (ev === 'SIGNED_IN' && s && SETPW) { user = s.user; showSetPassword(); }
+      else if (ev === 'SIGNED_IN' && s && !user) { user = s.user; showMain(); }
       else if (ev === 'SIGNED_OUT') { user = null; showLogin(); }
     });
   } catch (e) { toast('初期化エラー: ' + errText(e), true); }
 }
-function showLogin() { $('v-login').style.display = ''; $('v-main').style.display = 'none'; $('logout').style.display = 'none'; $('who').textContent = ''; }
+function showLogin() { $('v-login').style.display = ''; $('v-pw').style.display = 'none'; $('v-main').style.display = 'none'; $('logout').style.display = 'none'; $('who').textContent = ''; }
+function showSetPassword() {
+  $('v-login').style.display = 'none'; $('v-main').style.display = 'none'; $('v-pw').style.display = ''; $('logout').style.display = 'none';
+  $('who').textContent = user?.email || '';
+  $('pw-title').textContent = SETPW === 'invite' ? 'ようこそ。パスワードを決めてください' : '新しいパスワードを決める';
+  $('pw-lead').textContent = SETPW === 'invite'
+    ? `Karate Win の大会事務局アカウント（${user?.email || ''}）をご用意しました。次からのログインに使うパスワードを決めてください。`
+    : `${user?.email || ''} の新しいパスワードを決めてください。`;
+}
+$('pw-go').onclick = async () => {
+  const a = $('pw-1').value, b = $('pw-2').value, m = (t) => { $('pw-msg').innerHTML = t ? `<div class="notice err">${esc(t)}</div>` : ''; };
+  if (a.length < 8) return m('パスワードは8文字以上にしてください');
+  if (a !== b) return m('2回入力したパスワードが違います');
+  $('pw-go').disabled = true;
+  const { error } = await sb.auth.updateUser({ password: a });
+  $('pw-go').disabled = false;
+  if (error) return m('パスワードを決められませんでした: ' + (/weak|short|characters/i.test(error.message) ? 'もっと長く、推測されにくいパスワードにしてください' : error.message));
+  SETPW = ''; $('pw-1').value = $('pw-2').value = '';
+  try { history.replaceState(null, '', pageUrl()); } catch (e) {}
+  toast('パスワードを決めました。次からは、このパスワードでログインします');
+  $('v-pw').style.display = 'none'; await showMain();
+};
+$('l-forgot').onclick = () => {
+  showModal(`<h2>パスワードを忘れた方</h2><p class="note" style="margin-bottom:14px">ログインに使っているメールアドレスを入れてください。パスワードを決め直すためのメールをお送りします。</p>
+    <div class="field"><label for="fg-mail">メールアドレス</label><input type="email" id="fg-mail" value="${esc($('l-email').value.trim())}" /></div>
+    <div id="fg-msg"></div><div class="bar"><button class="btn primary" id="fg-go">メールを送る</button><button class="btn ghost" id="fg-no">閉じる</button></div>`);
+  $('fg-no').onclick = hideModal;
+  $('fg-go').onclick = async () => {
+    const mail = $('fg-mail').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { $('fg-msg').innerHTML = '<div class="notice err">メールアドレスを正しく入れてください</div>'; return; }
+    $('fg-go').disabled = true;
+    const { error } = await sb.auth.resetPasswordForEmail(mail, { redirectTo: pageUrl() });
+    $('fg-go').disabled = false;
+    $('fg-msg').innerHTML = error && /rate|seconds/i.test(error.message)
+      ? '<div class="notice err">短い時間に何度も送られました。しばらくしてから、もう一度お試しください。</div>'
+      : '<div class="notice info">このメールアドレスでアカウントがあれば、パスワードを決め直すメールをお送りしました。届かないときは、迷惑メールのフォルダも見てください。</div>';
+  };
+};
 async function showMain() {
-  $('v-login').style.display = 'none'; $('v-main').style.display = ''; $('logout').style.display = ''; $('who').textContent = user?.email || '';
+  $('v-login').style.display = 'none'; $('v-pw').style.display = 'none'; $('v-main').style.display = ''; $('logout').style.display = ''; $('who').textContent = user?.email || '';
   await loadAll(); renderDetail();
 }
 $('l-go').onclick = async () => {
@@ -2552,11 +2613,13 @@ function renderDetail() {
   if (!cur) {
     $('detail').innerHTML = '<div class="card"><h1>大会設定</h1><p class="note">左の一覧から大会を選ぶか、「新しい大会を登録」を押してください。</p></div>' + (ROLE.admin ? `
       <div class="card"><h2>運営：事務局アカウントの登録</h2>
-        <p class="note" style="margin-bottom:12px">主催者であることを確かめたアカウントを、事務局として登録します。登録されたアカウントは、この画面で新しい大会を登録でき、登録した大会の事務局になります。すでにある大会の担当にするときは、その大会の「大会事務局」欄から登録してください。</p>
-        <div class="bar" style="margin-top:0"><input type="email" id="or-mail" placeholder="事務局のメールアドレス" style="max-width:340px" /><button class="btn primary" id="or-add">事務局アカウントとして登録</button></div>
+        <p class="note" style="margin-bottom:12px">主催者であることを確かめた人を、事務局として登録します。登録された人は、この画面で新しい大会を登録でき、登録した大会の事務局になります。すでにある大会の担当にするときは、その大会の「大会事務局」欄から登録してください。</p>
+        <div class="bar" style="margin-top:0"><input type="email" id="or-mail" placeholder="事務局のメールアドレス" style="max-width:340px" /><button class="btn primary" id="or-inv">招待メールを送る</button><button class="btn ghost" id="or-add">登録だけする（メールなし）</button></div>
+        <p class="note" style="margin-top:8px">「招待メールを送る」は、アカウントがなければ作って招待メールを送り、事務局として登録します。すでにアカウントがある人には、メールを送らずに登録だけします。</p>
         <div id="or-msg"></div></div>
       <div class="card" id="c-apps"><h2>運営：利用申込（ホームページから）</h2><p class="note">読み込んでいます…</p></div>` : '');
     if (ROLE.admin) loadApps();
+    if ($('or-inv')) $('or-inv').onclick = () => { const mail = $('or-mail').value.trim(); if (!mail) { $('or-mail').focus(); return; } inviteWithConfirm(mail, {}, () => { $('or-mail').value = ''; }); };
     if ($('or-add')) $('or-add').onclick = async () => {
       const mail = $('or-mail').value.trim(); if (!mail) { $('or-mail').focus(); return; }
       $('or-add').disabled = true;
@@ -2683,6 +2746,35 @@ function confirmBox(title, text, okLabel) {
 }
 
 // ══════════════════════════════════════════════
+//  招待メール（Edge Function office-invite。運営のみ）
+// ══════════════════════════════════════════════
+const INVITE_MSG = { forbidden: '運営のアカウントでのみ送れます', login: 'ログインし直してください', bad_email: 'メールアドレスを正しく入れてください',
+  bad_redirect: 'この画面の場所を読み取れませんでした', rate_limit: 'メールの送信回数の上限に達しました。しばらくしてから、もう一度お試しください',
+  no_tournament: '大会が見つかりません', network: '通信できませんでした' };
+// opts: { tournament_id, application_id }。結果の文を返す（失敗は throw）
+async function sendInvite(email, opts = {}) {
+  const { data: { session } } = await sb.auth.getSession();
+  let r;
+  try {
+    const res = await fetch(CFG.SUPABASE_URL + '/functions/v1/office-invite', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_KEY, Authorization: 'Bearer ' + (session ? session.access_token : '') },
+      body: JSON.stringify({ email, redirect_to: pageUrl(), ...opts }) });
+    r = await res.json().catch(() => null);
+    if (!r) r = { ok: false, code: 'server', message: 'HTTP ' + res.status + (res.status === 404 ? '（Edge Function office-invite が見つかりません）' : '') };
+  } catch (e) { r = { ok: false, code: 'network' }; }
+  if (!r.ok) throw new Error(INVITE_MSG[r.code] || ('招待できませんでした' + (r.message ? ': ' + r.message : '')));
+  return r.invited
+    ? `${email} に招待メールを送りました。ご本人がメールのリンクからパスワードを決めると、ログインできるようになります。メールのリンクには有効期限があるので、期限が切れたときは、もう一度送ってください。`
+    : `${email} はすでにアカウントがあるため、招待メールは送らずに事務局として登録しました。いつものパスワードでログインできること、パスワードが分からないときはログイン画面の「パスワードを忘れた方」から決め直せることを、ご本人にお伝えください。`;
+}
+async function inviteWithConfirm(email, opts, after) {
+  if (!(await confirmBox('招待メールを送る', `${email} に、Karate Win の大会事務局アカウントの招待メールを送ります。主催者であることを確かめましたか。`, '送る'))) return;
+  try { const text = await sendInvite(email, opts); showModal(`<h2>完了</h2><p style="margin-bottom:18px;color:var(--txt2)">${esc(text)}</p><div class="bar"><button class="btn primary" id="m-close">閉じる</button></div>`); $('m-close').onclick = hideModal; }
+  catch (e) { toast(e.message, true); return; }
+  if (after) after();
+}
+
+// ══════════════════════════════════════════════
 //  利用申込（ホームページ /apply から届いたもの。運営のみ）
 // ══════════════════════════════════════════════
 const APP_STATUS = { new: '新規', checking: '確認中', issued: 'アカウント発行済み', declined: '見送り' };
@@ -2716,6 +2808,7 @@ function renderApps() {
         <input type="text" data-ap-memo="${esc(a.id)}" maxlength="2000" placeholder="メモ（確認した日・相手・方法など）" value="${esc(a.admin_memo || '')}" />
       </div>
       <div class="bar" style="margin-top:10px"><button class="btn primary" data-ap-save="${esc(a.id)}" style="padding:8px 16px">状況とメモを保存</button>
+        ${a.status === 'issued' ? '' : `<button class="btn primary" data-ap-inv="${esc(a.id)}" data-mail="${esc(a.email)}" style="padding:8px 16px">招待メールを送る</button>`}
         <button class="btn ghost" data-ap-mail="${esc(a.email)}" style="padding:8px 16px">このメールアドレスを事務局登録欄へ</button></div>
     </div>`).join('') : `<p class="muted">${appFilter === 'all' ? '利用申込はまだありません。' : '対応中の利用申込はありません。'}</p>`}`;
   $('ap-filter').onchange = () => { appFilter = $('ap-filter').value; renderApps(); };
@@ -2728,9 +2821,10 @@ function renderApps() {
     const a = APPS.find((x) => x.id === id); if (a) { a.status = st; a.admin_memo = memo; }
     toast('保存しました'); renderApps();
   }; });
+  $('c-apps').querySelectorAll('[data-ap-inv]').forEach((b) => { b.onclick = () => inviteWithConfirm(b.dataset.mail, { application_id: b.dataset.apInv }, loadApps); });
   $('c-apps').querySelectorAll('[data-ap-mail]').forEach((b) => { b.onclick = () => {
     $('or-mail').value = b.dataset.apMail; $('or-mail').scrollIntoView({ block: 'center' }); $('or-mail').focus();
-    toast('Supabase でこのアドレスのアカウントを作ってから、「事務局アカウントとして登録」を押してください');
+    toast('「招待メールを送る」を押すと、アカウントの作成と招待メールの送信をまとめて行います');
   }; });
 }
 
@@ -2749,10 +2843,11 @@ async function loadOffices() {
         ${ROLE.admin ? `<td style="text-align:right"><button class="btn danger" data-off="${esc(u.user_id)}" data-mail="${esc(u.email || '')}" style="padding:6px 12px">外す</button></td>` : ''}</tr>`).join('')}</tbody></table>` :
       '<div class="notice warn">この大会の事務局は、まだ登録されていません。いまは運営だけが扱えます。</div>'}
     ${ROLE.admin ? `<div class="bar"><input type="email" id="of-mail" placeholder="事務局のメールアドレス" style="max-width:340px" />
-      <button class="btn primary" id="of-add">事務局として登録</button></div>
-      <p class="note">登録できるのは、すでにアカウントがあるメールアドレスだけです。主催者であることを確かめてから登録してください。</p><div id="of-msg"></div>` :
+      <button class="btn primary" id="of-inv">招待メールを送って登録</button><button class="btn ghost" id="of-add">登録だけする（メールなし）</button></div>
+      <p class="note">「招待メールを送って登録」は、アカウントがなければ作って招待メールを送ります。主催者であることを確かめてから登録してください。</p><div id="of-msg"></div>` :
       '<p class="note">事務局の追加・変更は、Karate Win 運営へご連絡ください。</p>'}`;
   if (!ROLE.admin) return;
+  $('of-inv').onclick = () => { const mail = $('of-mail').value.trim(); if (!mail) { $('of-mail').focus(); return; } inviteWithConfirm(mail, { tournament_id: id }, loadOffices); };
   $('of-add').onclick = async () => {
     const mail = $('of-mail').value.trim(); if (!mail) { $('of-mail').focus(); return; }
     $('of-add').disabled = true;
