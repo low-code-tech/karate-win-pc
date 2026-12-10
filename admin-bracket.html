@@ -4,7 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.4 (2026-12-06): 第2段階 2-3a・2-3b。「6 進行表」（縦が時刻・横がコートの表、開始式・昼休み・決勝のまとめ・表彰式、クラスの開始時刻の手直し、印刷）。kw_bracket_phase2_v6.sql も必要。
+<!-- admin-bracket.html v3.6 (2026-12-11): 父兄への SMS（速報の URL・動画のお知らせ）は運営だけが送る。運営でないアカウントには SMS の欄を出さず、案内だけを出す。
+     v3.5 (2026-12-11): 大会事務局（運営が大会ごとに登録したアカウント）も使えるように。運営はすべての大会、事務局は担当の大会だけが一覧に出る
+       （データベース側の判定は kw_can_manage_entries ＝ 運営 または その大会の事務局。kw_office_v2.sql で切り替え済み）。
+       ログイン画面・権限がないときの文言を事務局向けに直し、上の帯に「大会設定」「使い方」を追加。事務局でも運営でもないアカウントには案内を出す。
+     v3.4 (2026-12-06): 第2段階 2-3a・2-3b。「6 進行表」（縦が時刻・横がコートの表、開始式・昼休み・決勝のまとめ・表彰式、クラスの開始時刻の手直し、印刷）。kw_bracket_phase2_v6.sql も必要。
        2-3a: 「4 ゼッケン」（表の位置から振る・固定・Excel）と「5 コート」（コートの設定、1ブロック＝1コートの割当、
        午前・午後と順番、決勝・敗者復活のコート、敗者復活を行うかどうか、時間の目安）を追加。表の番号は空き行を飛ばして続けて数える。
        形の表には、組手にも出る選手の組手のゼッケンを出す。kw_bracket_phase2_v5.sql が必要。
@@ -284,14 +288,14 @@
 <header>
   <div class="header-inner">
     <div class="brand-wrap"><div class="brand">KARATE WIN</div><div class="header-title">編成（トーナメント表）</div></div>
-    <div class="user-info" id="user-info" style="display:none"><span id="user-email"></span><button class="btn-logout" id="btn-logout">ログアウト</button></div>
+    <div class="user-info" id="user-info" style="display:none"><a class="btn-logout" href="admin-tournaments.html" style="text-decoration:none">大会設定</a><a class="btn-logout" href="https://www.karatewin.com/organizer" target="_blank" rel="noopener" style="text-decoration:none">使い方</a><span id="user-email"></span><button class="btn-logout" id="btn-logout">ログアウト</button></div>
   </div>
 </header>
 
 <div class="login-view" id="login-view" style="display:none">
   <div class="login-card">
     <h1><span class="grad">運営者ログイン</span></h1>
-    <p class="login-sub">運営、または主催道場の管理者のアカウントで入ってください</p>
+    <p class="login-sub">大会事務局、または運営のアカウントで入ってください（大会設定の画面と同じメールアドレスとパスワードです）</p>
     <div class="field"><label for="login-email">メールアドレス</label><input type="email" id="login-email" autocomplete="username" /></div>
     <div class="field"><label for="login-password">パスワード</label><input type="password" id="login-password" autocomplete="current-password" /></div>
     <button class="btn btn-primary btn-full" id="btn-login">ログイン</button>
@@ -428,8 +432,12 @@
                 <p style="font-size:14px;color:var(--txt2);margin-top:10px;line-height:1.8" id="my-info"></p>
                 <a id="my-sample" target="_blank" rel="noopener" style="display:none;font-size:15px;font-weight:800">確認用に1件開く</a>
               </div>
-              <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
-                <p style="font-size:16px;font-weight:900;margin-bottom:4px">父兄に SMS を送る</p>
+              <div id="sm-office" style="display:none;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
+                <p style="font-size:16px;font-weight:900;margin-bottom:4px">父兄への SMS</p>
+                <p style="font-size:14px;color:var(--txt2)">試合速報の URL と、動画ができたお知らせの SMS は、Karate Win 運営が送ります。送ってほしい時期は運営へご連絡ください。</p>
+              </div>
+              <div id="sm-sec" style="display:none;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
+                <p style="font-size:16px;font-weight:900;margin-bottom:4px">父兄に SMS を送る（運営だけ）</p>
                 <div class="live-row" role="group" aria-label="送る SMS"><button class="btn btn-secondary btn-sm sm-kind" data-k="live" aria-pressed="true">1回目 試合速報の URL</button><button class="btn btn-secondary btn-sm sm-kind" data-k="video" aria-pressed="false">2回目 動画ができたお知らせ</button></div>
                 <p style="font-size:14px;color:var(--txt2);margin-bottom:10px" id="sm-lead"></p>
                 <button class="btn btn-secondary btn-sm" id="sm-check">宛先と文面を確かめる</button>
@@ -572,7 +580,7 @@
       </div>
     </div>
   </div>
-  <div class="ver">編成画面 v3.4</div>
+  <div class="ver">編成画面 v3.6</div>
 </div>
 
 <div id="toast"></div>
@@ -1102,7 +1110,7 @@ const KS = (() => {
 const EVENT = { kumite: '組手', kata: '形' };
 const STATUS = { draft: '下書き', open: '受付中', closed: '締切', finished: '終了' };
 const MSG = {
-  forbidden: 'この大会を編成する権限がありません。運営か、主催道場の管理者のアカウントで入ってください。',
+  forbidden: 'この大会を編成する権限がありません。この大会の大会事務局か、運営のアカウントで入ってください。',
   no_settings: 'この大会には申込の設定がありません。大会設定画面で保存してください。',
   not_found: '対象が見つかりません。読み込み直してください。',
   invalid: '入力の内容を確認してください。',
@@ -1188,12 +1196,22 @@ async function loadTournaments() {
   ]);
   if (a.error || b.error) { toast('大会の読み込みに失敗しました: ' + ((a.error || b.error).message), 'ng'); return; }
   const st = new Map((b.data || []).map((r) => [r.tournament_id, r.entry_status]));
+  // 運営か・大会事務局か（どちらでもないアカウントには案内を出す）
+  let role = null;
+  try { const { data } = await sb.rpc('kw_entry_my_role'); if (data && data.ok) role = data; } catch (_) {}
+  // 父兄への SMS は運営だけ
+  const isAdmin = !!(role && role.admin);
+  $('sm-sec').style.display = isAdmin ? '' : 'none'; $('sm-office').style.display = isAdmin ? 'none' : '';
   const list = (a.data || []).filter((t) => st.has(t.id))
     .sort((x, y) => String(y.date_start || '').localeCompare(String(x.date_start || '')));
   const keep = T || new URLSearchParams(location.search).get('t') || '';
   $('tsel').innerHTML = '<option value="">大会を選んでください</option>' + list.map((t) =>
     `<option value="${esc(t.id)}">${esc(t.name)}${t.date_start ? '（' + esc(t.date_start) + '）' : ''}｜${esc(STATUS[st.get(t.id)] || '')}</option>`).join('');
-  if (!list.length) $('notice').innerHTML = '<div class="note info">申込の設定がある大会がありません。大会設定画面で大会を登録してください。</div>';
+  if (role && !role.admin && !role.office) $('notice').innerHTML = '<div class="note warn">このアカウントは、大会事務局として登録されていません。編成画面を使うには、Karate Win 運営による事務局の登録が必要です。運営へご連絡ください。</div>';
+  else if (!list.length) $('notice').innerHTML = role && !role.admin
+    ? '<div class="note info">担当の大会のうち、申込の設定がある大会がありません。<a href="admin-tournaments.html">大会設定の画面</a>で大会を登録し、申込の設定を保存してください。</div>'
+    : '<div class="note info">申込の設定がある大会がありません。<a href="admin-tournaments.html">大会設定の画面</a>で大会を登録してください。</div>';
+  else $('notice').innerHTML = '';
   if (list.some((t) => t.id === keep)) { $('tsel').value = keep; T = keep; await load(); }
 }
 $('tsel').addEventListener('change', async () => { if (!leaveOk()) { $('tsel').value = T; return; } bkReset(); PL = null; LV = null; SM = null; BIB = null; CT = null; SC = null; renderSms(); $('sm-prog').textContent = ''; $('my-info').textContent = ''; $('my-sample').style.display = 'none'; T = $('tsel').value; selClass = ''; D = null; await load(); });
