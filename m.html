@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
 <title>Karate Win｜試合速報（トーナメント表）</title>
-<!-- bracket-live.html v1.3 (2026-11-27): 父兄のページに「お子さまの動画」（サムネイルと10秒のプレビュー）と選手会員のご案内・マイページへの保存を追加。速報の公開が終わっても、動画のお知らせを受け取った父兄は開ける。
+<!-- bracket-live.html v1.4 (2026-12-11): トーナメント表の空き行を詰めて出す（紙の表と同じ見た目）。対戦の組み方は編成画面の表のまま（空き行の相手は不戦勝で次の回戦へ）。
+     v1.3 (2026-11-27): 父兄のページに「お子さまの動画」（サムネイルと10秒のプレビュー）と選手会員のご案内・マイページへの保存を追加。速報の公開が終わっても、動画のお知らせを受け取った父兄は開ける。
      v1.2: 父兄のページの下に「お知らせの設定」を追加（動画のお知らせを受け取る／SMS の配信を止める）。m.html は同じ内容の短い名前の写し。
      v1.1: 父兄ごとの URL（?g=）に対応。お子さまの表を最初に開き、お子さまの行に印を付け、「お子さまの試合」を一覧で出す。
      v1.0: 試合速報ページ。URL の合言葉（?k=）を知っている人だけが見られる。表示専用。タイマーで確定した結果を、トーナメント表に赤い線で出す。 -->
@@ -125,7 +126,7 @@
   <div class="sheet-wrap" id="wrap" style="display:none"><div id="zoom"><div class="sheet-title" id="title"></div><div id="finals"></div><div class="sheet" id="sheet"></div></div></div>
   <p class="foot" id="foot" style="display:none">赤い線が勝ち上がりです。線の横の数字は得点（形は旗の本数）です。結果は、コートで勝敗が確定すると自動で出ます（20秒ごとに更新）。<br>このページは大会の関係者向けです。URL をほかの人に広めないでください。</p>
   <div class="notice" id="notice" style="display:none"></div>
-  <div class="ver">試合速報 v1.3</div>
+  <div class="ver">試合速報 v1.4</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -331,11 +332,24 @@ const KV = (() => {
     return { blocks, rounds, lost, unused, any: used.size > 0, champion: cur[0] && cur[0].done ? cur[0].id : null,
       second: loser(fin), thirds: semis.map(loser).filter(Boolean) };
   }
-  // 表の HTML。o = {B, R, slots, info(id → {name, kana, aff, dojo, seed}), locks, sel, bad, edit, prog, counts}
+  // 空き行を詰める（表示用）。対戦の組み方は元の表のまま（空き行の相手は不戦勝で次の回戦へまっすぐ進む）。
+  //   紙の表のように、選手のいる行だけを上から並べる。戻り値: {L: 詰めた表の形, slots: 詰めた行の Map("b:l" → id)}
+  function compact(L, slots) {
+    const blocks = [], out = new Map();
+    for (let b = 0; b < L.B; b++) {
+      const src = L.blocks[b], keep = [];
+      for (let l = 1; l <= src.slots.length; l++) { const id = slots.get(KB.key(b, l)); if (id) { keep.push(src.slots[l - 1]); out.set(KB.key(b, keep.length), id); } }
+      blocks.push({ slots: keep, lineOf: new Map(keep.map((g, i) => [g, i + 1])), empty: [] });
+    }
+    const R = Math.max(1, ...blocks.map((x) => x.slots.length));
+    return { slots: out, L: { ...L, R, blocks, at: (b, l) => blocks[b].slots[l - 1],
+      where: (g) => { const b = Math.floor(g / L.S), l = blocks[b] && blocks[b].lineOf.get(g); return l ? { b, l } : null; } } };
+  }
+  // 表の HTML。o = {B, R, L（詰めた表の形。無ければ B・R から作る）, slots, info(id → {name, kana, aff, dojo, seed}), locks, sel, bad, edit, prog, counts}
   function sheetHtml(o) {
-    const L = KB.layout(o.B, o.R), prog = o.prog, locks = o.locks || new Set(), bad = o.bad || new Set(), mine = o.mine || new Set();
+    const L = o.L || KB.layout(o.B, o.R), prog = o.prog, locks = o.locks || new Set(), bad = o.bad || new Set(), mine = o.mine || new Set();
     const blockHtml = (b, mirror) => {
-      const t = prog ? prog.blocks[b].tree : KB.tree(L, b), levels = Math.log2(L.S), w = levels * LW + 26, hgt = o.R * H, X = (x) => (mirror ? w - x : x), Y = (y) => (y - 0.5) * H;
+      const t = prog ? prog.blocks[b].tree : KB.tree(L, b), levels = Math.log2(L.S), w = levels * LW + 26, rows = L.blocks[b].slots.length, hgt = rows * H, X = (x) => (mirror ? w - x : x), Y = (y) => (y - 0.5) * H;
       let path = '', red = '', text = '', score = '';
       const draw = (n) => {
         if (n.line) return { x: 0, y: Y(n.y) };
@@ -351,7 +365,7 @@ const KV = (() => {
       };
       if (t.root) { const r = draw(t.root); path += `M${X(r.x)} ${r.y}H${X(r.x + 22)}`; if (prog && prog.blocks[b].top.done && prog.blocks[b].top.id) red += `M${X(r.x)} ${r.y}H${X(r.x + 22)}`; }
       let lines = '', n = 0;
-      for (let l = 1; l <= o.R; l++) {
+      for (let l = 1; l <= rows; l++) {
         const k = KB.key(b, l), id = o.slots.get(k), p = id && o.info.get(id);
         if (p) n++;
         const cls = ['ln']; if (p) { if (bad.has(k)) cls.push('bad'); if (o.sel === k) cls.push('sel'); if (prog && prog.lost.has(id)) cls.push('lost'); if (prog && prog.champion === id) cls.push('champ'); if (mine.has(id)) cls.push('mine'); } else cls.push('empty');
@@ -403,7 +417,7 @@ const KV = (() => {
     const rank = prog.champion === id ? '優勝' : prog.second === id ? '準優勝' : prog.thirds.includes(id) ? '3位' : '';
     return { matches: out, rank, out: prog.lost.has(id) };
   }
-  return { H, LETTER, esc, zek, pk, resultMap, progress, path, sheetHtml, finalsHtml };
+  return { H, LETTER, esc, zek, pk, resultMap, progress, path, compact, sheetHtml, finalsHtml };
 })();
 // </view>
 
@@ -449,13 +463,15 @@ async function load() {
 
 function render(d) {
   const c = classes.find((x) => x.id === d.bracket.class_id), B = d.bracket.block_count, R = d.bracket.rows;
-  const slots = new Map(d.slots.map((s) => [KB.key(s.b, s.p), s.e]));
+  const slots0 = new Map(d.slots.map((s) => [KB.key(s.b, s.p), s.e]));
   const info = new Map(d.players.map((p) => [p.e, { name: p.name, aff: p.aff, seed: p.seed, dojo: '' }]));
-  const L = KB.layout(B, R), prog = KV.progress(L, slots, KV.resultMap(d.results)), mine = new Set(d.mine || []);
+  // 空き行は詰めて出す（紙の表と同じ見た目。対戦の組み方は編成画面で作った表のまま）
+  const C = KV.compact(KB.layout(B, R), slots0), L = C.L, slots = C.slots;
+  const prog = KV.progress(L, slots, KV.resultMap(d.results)), mine = new Set(d.mine || []);
   renderKids(L, prog, info);
   $('msg').style.display = 'none'; $('wrap').style.display = '';
   $('title').textContent = c ? `${EVENT[c.event]} ${c.name}` : '';
-  $('sheet').innerHTML = KV.sheetHtml({ B, R, slots, info, edit: false, prog, mine });
+  $('sheet').innerHTML = KV.sheetHtml({ B, R: L.R, L, slots, info, edit: false, prog, mine });
   $('finals').innerHTML = KV.finalsHtml({ prog, info });
   const t = new Date(); $('upd').textContent = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')} 更新`;
   applyFit();
