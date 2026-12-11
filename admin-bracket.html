@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.7 (2026-12-11): 「3 配置と調整」に「空き行を詰めて見る」（空き行を消して、紙の表・速報ページと同じ見た目で出す。見るだけ。対戦の組み方は変わらない）。
+<!-- admin-bracket.html v3.8 (2026-12-11): 「3 配置と調整」の表で選手を押すと、戦歴（父兄の入力）を横に出す。シードは表の外に ★ と順位を付ける。
+     v3.7 (2026-12-11): 「3 配置と調整」に「空き行を詰めて見る」（空き行を消して、紙の表・速報ページと同じ見た目で出す。見るだけ。対戦の組み方は変わらない）。
      v3.6 (2026-12-11): 父兄への SMS（速報の URL・動画のお知らせ）は運営だけが送る。運営でないアカウントには SMS の欄を出さず、案内だけを出す。
      v3.5 (2026-12-11): 大会事務局（運営が大会ごとに登録したアカウント）も使えるように。運営はすべての大会、事務局は担当の大会だけが一覧に出る
        （データベース側の判定は kw_can_manage_entries ＝ 運営 または その大会の事務局。kw_office_v2.sql で切り替え済み）。
@@ -182,6 +183,24 @@
   .ln .nm{flex:1;min-width:0;line-height:1.15;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ln .nm small{display:block;font-size:11px;font-weight:600;color:var(--txt3)}
   .ln .dj{max-width:76px;font-size:13px;font-weight:700;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .ln{position:relative}
+  .blk-b .lines{margin-left:34px}
+  .col.right .blk-b .lines{margin-left:0;margin-right:34px}
+  .ln .star{position:absolute;top:50%;left:-34px;width:30px;transform:translateY(-50%);text-align:center;color:#c98a00;font-size:20px;font-weight:900;line-height:1;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ln .star small{display:block;font-size:12px;color:#5c4300;line-height:1.1}
+  .col.right .ln .star{left:auto;right:-34px}
+  #pk-pop{position:absolute;z-index:200;width:340px;max-width:calc(100vw - 24px);background:#fff;border:2px solid var(--navy);border-radius:12px;box-shadow:0 8px 28px rgba(15,31,61,.25);padding:14px 16px 12px;font-size:15px;line-height:1.6}
+  #pk-pop .pp-name{font-size:19px;font-weight:900;padding-right:34px}
+  #pk-pop .pp-kana{font-size:13px;color:var(--txt3);font-weight:700}
+  #pk-pop .pp-sub{color:var(--txt2);font-weight:700;margin:2px 0 8px}
+  #pk-pop .pp-h{font-weight:900;font-size:14px;color:var(--txt2);border-top:1px solid var(--line);padding-top:8px}
+  #pk-pop ul{list-style:none;margin:4px 0 0}
+  #pk-pop li{padding:3px 0;font-weight:800}
+  #pk-pop li b{color:var(--red)}
+  #pk-pop .pp-none{color:var(--txt3);font-weight:700}
+  #pk-pop .pp-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:2px solid var(--line2);border-radius:8px;background:#fff;font-size:18px;font-weight:900;cursor:pointer;line-height:1}
+  #pk-pop .pp-note{font-size:12px;color:var(--txt3);margin-top:8px}
+  @media print{#pk-pop{display:none!important}}
   .ln .sd{flex:none;min-width:22px;height:22px;border-radius:11px;background:#fff0c2;border:1px solid #d9a400;color:#5c4300;font-size:13px;font-weight:900;text-align:center;line-height:20px}
   .ln .lk{flex:none;width:30px;height:30px;border:1px solid var(--line2);border-radius:6px;background:#fff;font-size:13px;font-weight:800;cursor:pointer;padding:0}
   .ln .lk.on{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -473,7 +492,7 @@
             <div class="warns" id="pk-warns"></div>
             <div class="tray" id="pk-tray" style="display:none"></div>
             <div class="sheet-wrap"><div class="sheet-title" id="pk-sheet-title"></div><div id="pk-finals"></div><div class="sheet" id="pk-sheet"></div></div>
-            <p class="noprint" style="margin-top:12px;color:var(--txt2);font-size:15px">「空き行を詰めて見る」を押すと、空き行を消して、紙の表や速報ページと同じ見た目で出します（不戦勝の選手は、線が次の回戦へまっすぐつながります。対戦の組み方は変わりません）。詰めて見ている間は入れ替えできません。選手をつかんで別の行に落とすと、2人が入れ替わります。選手を押してから別の行を押しても同じです。「固」を押した選手は、自動配置をやり直しても動きません。</p>
+            <p class="noprint" style="margin-top:12px;color:var(--txt2);font-size:15px">「空き行を詰めて見る」を押すと、空き行を消して、紙の表や速報ページと同じ見た目で出します（不戦勝の選手は、線が次の回戦へまっすぐつながります。対戦の組み方は変わりません）。詰めて見ている間は入れ替えできません。選手を押すと、その選手の戦歴（父兄の入力）が横に出ます。表の外の ★ と数字はシードの順位です。選手をつかんで別の行に落とすと、2人が入れ替わります。選手を押してから別の行を押しても同じです。「固」を押した選手は、自動配置をやり直しても動きません。</p>
           </div>
         </div>
       </div>
@@ -582,10 +601,11 @@
       </div>
     </div>
   </div>
-  <div class="ver">編成画面 v3.7</div>
+  <div class="ver">編成画面 v3.8</div>
 </div>
 
 <div id="toast"></div>
+<div id="pk-pop" role="dialog" aria-label="選手の戦歴" style="display:none"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="xlsx.full.min.js"></script>
@@ -835,8 +855,8 @@ const KV = (() => {
         // ゼッケンが表の位置と違う選手（形の表で、組手のゼッケンを使う選手など）は、ゼッケンを出す
         const bt = p && o.bibOf ? o.bibOf(id) : null, bn = bt && bt !== lab.get(k) ? bt : null;
         const cls = ['ln']; if (p) { if (bad.has(k)) cls.push('bad'); if (o.sel === k) cls.push('sel'); if (prog && prog.lost.has(id)) cls.push('lost'); if (prog && prog.champion === id) cls.push('champ'); if (mine.has(id)) cls.push('mine'); } else cls.push('empty');
-        lines += p ? `<div class="${cls.join(' ')}" ${o.edit ? 'draggable="true"' : ''} data-k="${k}" data-dojo="${esc(p.dojo || '')}" title="${esc(p.name)}（${esc(p.aff || '所属なし')}）">
-            <span class="no${bn ? ' nb' : ''}"${bn ? ` title="ゼッケン ${esc(bn)}（表の位置 ${esc(lab.get(k))}）"` : ''}>${esc(bn || lab.get(k))}</span>${p.seed ? `<span class="sd" title="シード${p.seed}">${p.seed}</span>` : ''}
+        lines += p ? `<div class="${cls.join(' ')}" ${o.edit ? 'draggable="true"' : ''} data-k="${k}" data-e="${esc(id)}" data-dojo="${esc(p.dojo || '')}" title="${esc(p.name)}（${esc(p.aff || '所属なし')}）">
+            ${p.seed ? `<span class="star" title="シード${p.seed}" aria-label="シード${p.seed}">★<small>${p.seed}</small></span>` : ''}<span class="no${bn ? ' nb' : ''}"${bn ? ` title="ゼッケン ${esc(bn)}（表の位置 ${esc(lab.get(k))}）"` : ''}>${esc(bn || lab.get(k))}</span>
             <span class="nm"><small>${esc(p.kana || '')}</small>${mine.has(id) ? '<span class="me" title="お子さま">★</span>' : ''}${esc(p.name)}</span><span class="dj">${esc(p.aff || '')}</span>
             ${o.edit ? `<button class="lk ${locks.has(id) ? 'on' : ''}" data-lk="${esc(id)}" title="固定（自動配置で動かさない）" aria-label="${esc(p.name)}を固定" aria-pressed="${locks.has(id)}">固</button>` : ''}</div>`
           : `<div class="ln empty" data-k="${k}"><span class="no">−</span><span class="nm">（空き）</span></div>`;
@@ -1271,7 +1291,7 @@ document.querySelectorAll('.step[data-step]').forEach((b) => b.addEventListener(
   if (!leaveOk(to)) return;
   if ((step === 'court' || step === 'sched') && to !== 'court' && to !== 'sched' && CT && (CT.dirtyC || CT.dirtyA)) { CT = null; SC = null; }   // 保存しないで移る: 次に開くとき読み直す
   if (step === 'sched' && SC && SC.dirty) SC = null;
-  step = to; render();
+  step = to; hidePop(); render();
 }));
 
 const className = (id) => { const c = D.cmap.get(id); return c ? c.name : '（不明なクラス）'; };
@@ -1584,7 +1604,7 @@ function renderPlace() {
 
 $('pc-body').addEventListener('click', async (e) => {
   const r = e.target.closest('[data-pc]'); if (!r || (PL && PL.cls === r.dataset.pc) || !leaveOk()) return;
-  await openClass(r.dataset.pc);
+  hidePop(); await openClass(r.dataset.pc);
 });
 function autoPlace() {
   const info = plInfo(), players = [...info.values()], keep = new Map();
@@ -1617,21 +1637,51 @@ function move(src, dst) {
 }
 // 空き行を詰めて見る（見るだけ）。速報ページ・父兄のページは、いつも詰めて出す
 let COMPACT = false;
-$('pk-compact').addEventListener('click', () => { COMPACT = !COMPACT; PL.sel = null; renderPlace(); });
+$('pk-compact').addEventListener('click', () => { COMPACT = !COMPACT; PL.sel = null; hidePop(); renderPlace(); });
 $('pk-sheet').addEventListener('click', (e) => {
-  if (COMPACT) return;
   const lk = e.target.closest('[data-lk]');
-  if (lk) { const id = lk.dataset.lk; change(() => { if (PL.locks.has(id)) PL.locks.delete(id); else PL.locks.add(id); }); return; }
+  if (lk && !COMPACT) { hidePop(); const id = lk.dataset.lk; change(() => { if (PL.locks.has(id)) PL.locks.delete(id); else PL.locks.add(id); }); return; }
   const ln = e.target.closest('.ln'); if (!ln) return;
+  // 詰めて見ているときは、戦歴を出すだけ
+  if (COMPACT) { if (ln.dataset.e) { if (POP === ln.dataset.e) hidePop(); else showPop(ln.dataset.e); } return; }
   const k = ln.dataset.k;
-  if (PL.sel) { move(PL.sel, k); return; }
-  if (PL.slots.has(k)) { PL.sel = k; renderPlace(); }
+  if (PL.sel) { hidePop(); move(PL.sel, k); return; }
+  if (PL.slots.has(k)) { PL.sel = k; renderPlace(); showPop(PL.slots.get(k)); }
 });
+// 選手の戦歴（父兄の入力）を、押した行の横に出す。入れ替えのために選んだ状態は、そのまま
+let POP = null;
+function hidePop() { POP = null; $('pk-pop').style.display = 'none'; }
+function showPop(id) {
+  const r = D && D.rows.find((x) => x.event_id === id), ln = r && document.querySelector(`#pk-sheet .ln[data-e="${CSS.escape(id)}"]`);
+  if (!r || !ln) { hidePop(); return; }
+  POP = id;
+  const hs = (Array.isArray(r.history) ? r.history : []).map((x) => ({ t: String(x.tournament || '').trim(), k: String(x.rank || '').trim() })).filter((x) => x.t || x.k);
+  const bt = (sheetBibOf(D.cmap.get(PL.cls)) || (() => null))(id);
+  const pop = $('pk-pop');
+  pop.innerHTML = `<button class="pp-x" data-ppx="1" aria-label="閉じる">×</button>
+    <div class="pp-name">${r.seed ? '<span style="color:#c98a00">★</span>' : ''}${esc(r.player_name)}</div><div class="pp-kana">${esc(r.player_kana || '')}</div>
+    <div class="pp-sub">${esc(r.grade || '')}・${esc(r.affiliation || '所属なし')}${r.seed ? '・シード' + r.seed : ''}${bt ? '・ゼッケン ' + esc(bt) : ''}</div>
+    <div class="pp-h">戦歴</div>${hs.length ? '<ul>' + hs.map((x) => `<li>${esc(x.t)}${x.k ? ' <b>' + esc(x.k) + '</b>' : ''}</li>`).join('') + '</ul>' : '<p class="pp-none">戦歴の入力はありません</p>'}
+    <p class="pp-note">${COMPACT ? '戦歴は父兄の入力です。' : '戦歴は父兄の入力です。入れ替えるときは、続けて入れ替え先の行を押してください。'}</p>`;
+  pop.style.display = '';
+  // 行の外側（右のブロックなら左、左のブロックなら右）に出す。画面からはみ出すときは反対側へ
+  const rc = ln.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, right = !!ln.closest('.col.right');
+  let x = right ? rc.left - w - 10 : rc.right + 10;
+  if (x < 8 || x + w > window.innerWidth - 8) x = right ? rc.right + 10 : rc.left - w - 10;
+  x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+  const y = Math.max(8, Math.min(rc.top, window.innerHeight - h - 8));
+  pop.style.left = (x + window.scrollX) + 'px'; pop.style.top = (y + window.scrollY) + 'px';
+}
+$('pk-pop').addEventListener('click', (e) => { if (e.target.closest('[data-ppx]')) hidePop(); });
+// 表と吹き出しの外を押したら閉じる（表を描き直すと押した行は消えるので、押したときの道筋で見る）
+document.addEventListener('click', (e) => { if (POP && !e.composedPath().some((n) => n.id === 'pk-pop' || n.id === 'pk-sheet')) hidePop(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && POP) hidePop(); });
+document.addEventListener('scroll', (e) => { if (POP && e.target && e.target.closest && e.target.closest('.sheet-wrap')) hidePop(); }, true);
 $('pk-tray').addEventListener('click', (e) => { const c = e.target.closest('[data-tray]'); if (!c) return; const k = 'tray:' + c.dataset.tray; PL.sel = PL.sel === k ? null : k; renderPlace(); });
 let dragSrc = null;
 document.addEventListener('dragstart', (e) => {
   const ln = e.target.closest && e.target.closest('.ln[draggable], [data-tray]'); if (!ln || !PL) return;
-  dragSrc = ln.dataset.k || 'tray:' + ln.dataset.tray; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragSrc); } catch (_) {}
+  hidePop(); dragSrc = ln.dataset.k || 'tray:' + ln.dataset.tray; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragSrc); } catch (_) {}
 });
 $('pk-sheet').addEventListener('dragover', (e) => { const ln = e.target.closest('.ln'); if (!ln || !dragSrc) return; e.preventDefault(); document.querySelectorAll('.ln.over').forEach((x) => x.classList.remove('over')); ln.classList.add('over'); });
 $('pk-sheet').addEventListener('dragleave', (e) => { const ln = e.target.closest('.ln'); if (ln) ln.classList.remove('over'); });
