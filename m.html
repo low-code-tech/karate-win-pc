@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
 <title>Karate Win｜試合速報（トーナメント表）</title>
-<!-- bracket-live.html v1.4 (2026-12-11): トーナメント表の空き行を詰めて出す（紙の表と同じ見た目）。対戦の組み方は編成画面の表のまま（空き行の相手は不戦勝で次の回戦へ）。
+<!-- bracket-live.html v1.5 (2026-12-11): シードの選手に、表の外の ★ と順位を付ける（行の中の印はやめた）。
+     v1.4 (2026-12-11): トーナメント表の空き行を詰めて出す（紙の表と同じ見た目）。対戦の組み方は編成画面の表のまま（空き行の相手は不戦勝で次の回戦へ）。
      v1.3 (2026-11-27): 父兄のページに「お子さまの動画」（サムネイルと10秒のプレビュー）と選手会員のご案内・マイページへの保存を追加。速報の公開が終わっても、動画のお知らせを受け取った父兄は開ける。
      v1.2: 父兄のページの下に「お知らせの設定」を追加（動画のお知らせを受け取る／SMS の配信を止める）。m.html は同じ内容の短い名前の写し。
      v1.1: 父兄ごとの URL（?g=）に対応。お子さまの表を最初に開き、お子さまの行に印を付け、「お子さまの試合」を一覧で出す。
@@ -51,6 +52,9 @@
   .ln.lost{color:#7d8798;background:#f6f7f9}
   .ln.lost .dj{color:#9aa3b5}
   .ln.champ{background:#fff0c2}
+  .seeds{width:34px;flex:none}
+  .seeds div{height:46px;margin-top:-1px;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#c98a00;font-size:22px;font-weight:900;line-height:1}
+  .seeds div small{font-size:12px;color:#5c4300;line-height:1.1}
   .bk-svg{flex:none;display:block}
   .bk-svg .sc .w{fill:#d0121f}
   .finals{margin:0 auto 12px;border:2px solid var(--txt);border-collapse:collapse}
@@ -126,7 +130,7 @@
   <div class="sheet-wrap" id="wrap" style="display:none"><div id="zoom"><div class="sheet-title" id="title"></div><div id="finals"></div><div class="sheet" id="sheet"></div></div></div>
   <p class="foot" id="foot" style="display:none">赤い線が勝ち上がりです。線の横の数字は得点（形は旗の本数）です。結果は、コートで勝敗が確定すると自動で出ます（20秒ごとに更新）。<br>このページは大会の関係者向けです。URL をほかの人に広めないでください。</p>
   <div class="notice" id="notice" style="display:none"></div>
-  <div class="ver">試合速報 v1.4</div>
+  <div class="ver">試合速報 v1.5</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -347,6 +351,8 @@ const KV = (() => {
   }
   // 表の HTML。o = {B, R, L（詰めた表の形。無ければ B・R から作る）, slots, info(id → {name, kana, aff, dojo, seed}), locks, sel, bad, edit, prog, counts}
   function sheetHtml(o) {
+    // シードの選手がいる表だけ、行の外に ★ と順位の列を付ける
+    const anySeed = [...o.slots.values()].some((id) => { const q = o.info.get(id); return q && q.seed; });
     const L = o.L || KB.layout(o.B, o.R), prog = o.prog, locks = o.locks || new Set(), bad = o.bad || new Set(), mine = o.mine || new Set();
     const blockHtml = (b, mirror) => {
       const t = prog ? prog.blocks[b].tree : KB.tree(L, b), levels = Math.log2(L.S), w = levels * LW + 26, rows = L.blocks[b].slots.length, hgt = rows * H, X = (x) => (mirror ? w - x : x), Y = (y) => (y - 0.5) * H;
@@ -370,12 +376,13 @@ const KV = (() => {
         if (p) n++;
         const cls = ['ln']; if (p) { if (bad.has(k)) cls.push('bad'); if (o.sel === k) cls.push('sel'); if (prog && prog.lost.has(id)) cls.push('lost'); if (prog && prog.champion === id) cls.push('champ'); if (mine.has(id)) cls.push('mine'); } else cls.push('empty');
         lines += p ? `<div class="${cls.join(' ')}" ${o.edit ? 'draggable="true"' : ''} data-k="${k}" data-dojo="${esc(p.dojo || '')}" title="${esc(p.name)}（${esc(p.aff || '所属なし')}）">
-            <span class="no">${zek(o.B, b, l)}</span>${p.seed ? `<span class="sd" title="シード${p.seed}">${p.seed}</span>` : ''}
+            <span class="no">${zek(o.B, b, l)}</span>
             <span class="nm"><small>${esc(p.kana || '')}</small>${mine.has(id) ? '<span class="me" title="お子さま">★</span>' : ''}${esc(p.name)}</span><span class="dj">${esc(p.aff || '')}</span>
             ${o.edit ? `<button class="lk ${locks.has(id) ? 'on' : ''}" data-lk="${esc(id)}" title="固定（自動配置で動かさない）" aria-label="${esc(p.name)}を固定" aria-pressed="${locks.has(id)}">固</button>` : ''}</div>`
           : `<div class="ln empty" data-k="${k}"><span class="no">${zek(o.B, b, l)}</span><span class="nm">（空き）</span></div>`;
       }
-      return `<div class="blk"><div class="blk-h">${o.B === 1 ? '' : LETTER[b] + ' ブロック　'}${n}名</div><div class="blk-b"><div class="lines">${lines}</div>
+      const sm = anySeed ? `<div class="seeds" aria-hidden="true">${Array.from({ length: rows }, (_, i) => { const q = o.info.get(o.slots.get(KB.key(b, i + 1))); return q && q.seed ? `<div title="シード${q.seed}">★<small>${q.seed}</small></div>` : '<div></div>'; }).join('')}</div>` : '';
+      return `<div class="blk"><div class="blk-h">${o.B === 1 ? '' : LETTER[b] + ' ブロック　'}${n}名</div><div class="blk-b">${sm}<div class="lines">${lines}</div>
         <svg class="bk-svg" width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}" role="img" aria-label="${o.B === 1 ? '' : LETTER[b] + 'ブロックの'}対戦の線"><path d="${path}" fill="none" stroke="#141a26" stroke-width="2"/><path class="red" d="${red}" fill="none" stroke="#d0121f" stroke-width="5" stroke-linejoin="round"/><g font-size="13" font-weight="700" fill="#2c3545">${text}</g><g class="sc" font-size="13" font-weight="800" fill="#56607a">${score}</g></svg></div></div>`;
     };
     const half = o.B / 2, left = [], right = [];
