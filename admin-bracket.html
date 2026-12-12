@@ -4,7 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.13 (2026-12-12): 一括申込の読み直しで上書きするようになった（kw_bulk_import_v5.sql）のに合わせ、「既存に追加」を「既存を更新」に、説明文を直した。
+<!-- admin-bracket.html v3.14 (2026-12-12): 「7 結果と戦績」を追加。配置済みのクラスの試合結果から入賞者（優勝・準優勝・3位・5位＝ベスト8）の一覧を出し、Excel に書き出し、選手ごとの公式戦績として残す（父兄の書く戦歴とは別。kw_player_records_v1.sql が必要）。
+     「2 分割とシード」に、前の大会の戦績からシードを入れる欄を追加。選手の吹き出しとシードの一覧に公式戦績を出す。
+     v3.13 (2026-12-12): 一括申込の読み直しで上書きするようになった（kw_bulk_import_v5.sql）のに合わせ、「既存に追加」を「既存を更新」に、説明文を直した。
      v3.12 (2026-12-12): 上の帯に「申込管理」（admin-entries.html）のボタンを追加。
      v3.11 (2026-12-12): 一括申込のひな形で、学年・性別・組手クラス・形クラスを、その大会の一覧からプルダウンで選べるようにした。
      v3.10 (2026-12-12): 道場の一括申込（Excel）で、性別「混合」、学年のまとめた書き方（小学1・2年 など）と空欄、半角の中点を受け付ける（kw_bulk_import_v2.sql が必要）。ひな形に例と「記入のきまり」を追加。
@@ -200,6 +202,14 @@
   #pk-pop li{padding:3px 0;font-weight:800}
   #pk-pop li b{color:var(--red)}
   #pk-pop .pp-none{color:var(--txt3);font-weight:700}
+  #pk-pop li.rec{font-weight:700}
+  #pk-pop li.rec .pp-aff{color:var(--txt3);font-size:13px}
+  .rs-t td,.rs-t th{font-size:15px;vertical-align:top}
+  .rs-t td.nm{min-width:120px}
+  .rs-t td.nm b{display:block;font-weight:800}
+  .rs-t td.nm span{display:block;font-size:13px;color:var(--txt2);font-weight:700}
+  .rs-t td.r1{background:#fff4d6}.rs-t td.r2{background:#eef1f6}.rs-t td.r3{background:#fbe9e0}
+  .rec-sub{display:block;font-size:13px;color:var(--txt2);font-weight:700}
   #pk-pop .pp-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:2px solid var(--line2);border-radius:8px;background:#fff;font-size:18px;font-weight:900;cursor:pointer;line-height:1}
   #pk-pop .pp-note{font-size:12px;color:var(--txt3);margin-top:8px}
   @media print{#pk-pop{display:none!important}}
@@ -341,6 +351,7 @@
       <button class="step" data-step="bib">4 ゼッケン</button>
       <button class="step" data-step="court">5 コート</button>
       <button class="step" data-step="sched">6 進行表</button>
+      <button class="step" data-step="result">7 結果と戦績</button>
     </div>
 
     <!-- ═══ 1 準備 ═══ -->
@@ -423,7 +434,20 @@
         </div>
         <div class="card">
           <div class="card-h"><h3 id="sd-title">シードの指定</h3><p id="sd-sub">左の表でクラスを選んでください。</p></div>
-          <div class="card-b"><div class="scroll" style="max-height:720px"><table><thead><tr><th style="width:110px">シード</th><th>氏名</th><th>所属</th><th>戦歴（父兄の入力）</th></tr></thead><tbody id="sd-body"></tbody></table></div></div>
+          <div class="card-b"><div class="scroll" style="max-height:720px"><table><thead><tr><th style="width:110px">シード</th><th style="min-width:130px">氏名</th><th style="min-width:100px">所属</th><th>公式戦績（大会の結果）／戦歴（父兄の入力）</th></tr></thead><tbody id="sd-body"></tbody></table></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>前の大会の戦績からシードを入れる</h3>
+          <p>「7 結果と戦績」で残した前の大会の入賞者を、同じ種目・同じ氏名の選手に当てはめて、今年のクラスごとに 1 から順にシードを付けます（優勝 → 準優勝 → 3位 → 5位、同じ順位なら一部 → 二部。1クラス8人まで）。すでにシードのあるクラスは変えません。「確かめる」で一覧を見てから入れてください。</p></div>
+        <div class="card-b">
+          <div class="tools">
+            <div class="filter-field"><label for="sr-src">元にする大会</label><select id="sr-src"></select></div>
+            <label style="font-weight:800;font-size:16px;align-self:center"><input type="checkbox" id="sr-fifth" /> 5位（ベスト8）も使う</label>
+            <button class="btn btn-secondary" id="sr-check">確かめる</button>
+            <button class="btn btn-primary" id="sr-apply" disabled>この内容でシードを入れる</button>
+          </div>
+          <div id="sr-out"></div>
         </div>
       </div>
     </div>
@@ -602,8 +626,25 @@
         <div class="card-b"><div class="scroll" style="max-height:none"><table><thead><tr><th>順番</th><th>クラス</th><th>コート</th><th>開始</th><th>手で直す</th><th>決勝の前まで終わる</th><th>注意</th></tr></thead><tbody id="sc-body"></tbody></table></div></div>
       </div>
     </div>
+
+    <!-- ═══ 7 結果と戦績 ═══ -->
+    <div id="p-result" style="display:none">
+      <div class="card">
+        <div class="card-h"><h3>大会の結果（入賞者・ベスト8）</h3>
+          <p>配置済みのクラスの試合結果から、優勝・準優勝・3位（準決勝の負け）・5位（準々決勝の負け＝ベスト8）を出します。「戦績に残す」を押すと、選手ごとの<b>公式戦績</b>として残り、次の大会の編成で見られます（シードにも使えます）。父兄が申込で書く戦歴とは別に残ります。何度押しても、この大会の分を入れ替えるだけです。</p></div>
+        <div class="card-b">
+          <div class="tools">
+            <button class="btn btn-secondary" id="rs-load">結果を読み直す</button>
+            <button class="btn btn-secondary" id="rs-xlsx" disabled>Excel に書き出す</button>
+            <button class="btn btn-primary" id="rs-save" disabled>戦績に残す</button>
+            <span id="rs-saved" style="font-weight:800;align-self:center"></span>
+          </div>
+          <div id="rs-out"><p class="empty">「結果を読み直す」を押してください。</p></div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="ver">編成画面 v3.13</div>
+  <div class="ver">編成画面 v3.14</div>
 </div>
 
 <div id="toast"></div>
@@ -814,9 +855,13 @@ const KV = (() => {
     const real = (n) => { while (n && !n.line && n.walk) n = n.win === 'a' ? n.a : n.b; return n && !n.line ? n : null; };
     const fin = real(prev[0]);
     const semis = fin && fin.win ? [real(fin.a), real(fin.b)].filter(Boolean) : [];
+    // 5位（ベスト8）: 準決勝の前の試合（準々決勝）の負け。決勝が終わる前でも、決まったものから出す
+    const sf = fin ? [real(fin.a), real(fin.b)].filter(Boolean) : [];
+    const fifths = sf.flatMap((x) => [real(x.a), real(x.b)]).filter(Boolean).map(loser).filter(Boolean);
+    const thirdsNow = sf.map(loser).filter(Boolean);
     const unused = []; if (results) results.forEach((r, k) => { if (!used.has(k)) unused.push(r); });
     return { blocks, rounds, lost, unused, any: used.size > 0, champion: cur[0] && cur[0].done ? cur[0].id : null,
-      second: loser(fin), thirds: semis.map(loser).filter(Boolean) };
+      second: loser(fin), thirds: semis.map(loser).filter(Boolean), thirdsNow, fifths };
   }
   // 空き行を詰める（表示用）。対戦の組み方は元の表のまま（空き行の相手は不戦勝で次の回戦へまっすぐ進む）。
   //   紙の表のように、選手のいる行だけを上から並べる。戻り値: {L: 詰めた表の形, slots: 詰めた行の Map("b:l" → id)}
@@ -1170,6 +1215,7 @@ const MSG = {
   not_placed: '配置を保存していないクラスがあります。「読み込み直す」を押してください。'
 };
 let sb = null, currentUser = null, T = '', D = null, step = 'prep', selClass = '', busy = false;
+let REC = null, SR = null, RS = null;   // 公式戦績・戦績からのシード・7 結果と戦績
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nkey = (s) => String(s || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
@@ -1263,6 +1309,7 @@ async function load() {
   if (!d) { $('work').style.display = 'none'; return; }
   D = d;
   D.cmap = new Map(D.classes.map((c) => [c.id, c]));
+  RS = null; await loadRecs();
   $('work').style.display = '';
   render();
 }
@@ -1284,8 +1331,10 @@ function render() {
   $('p-bib').style.display = step === 'bib' ? '' : 'none';
   $('p-court').style.display = step === 'court' ? '' : 'none';
   $('p-sched').style.display = step === 'sched' ? '' : 'none';
+  $('p-result').style.display = step === 'result' ? '' : 'none';
   if (step === 'prep') { renderPlayers(); renderDojos(); renderAssign(); }
-  else if (step === 'seed') { renderConfig(); renderClasses(); renderSeeds(); }
+  else if (step === 'seed') { renderConfig(); renderClasses(); renderSeeds(); renderSeedSrc(); }
+  else if (step === 'result') { if (RS) renderResult(); else loadResult(); }
   else if (step === 'bib') { if (BIB) renderBib(); else loadBib(true); }
   else if (step === 'court') { if (CT) renderCourt(); else loadCourt(); }
   else if (step === 'sched') { if (CT) renderSched(); else loadCourt(); }
@@ -1510,7 +1559,7 @@ function renderSeeds() {
     <td><select class="cell" data-sd="${esc(r.event_id)}" aria-label="${esc(r.player_name)}のシード順位"><option value="">なし</option>
       ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option value="${n}" ${r.seed === n ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
     <td><span class="player">${esc(r.player_name)}</span><span class="sub">${esc(r.player_kana)}・${esc(r.grade)}</span></td>
-    <td>${esc(r.affiliation || '')}</td><td>${esc(histText(r.history))}</td></tr>`).join('')
+    <td>${esc(r.affiliation || '')}</td><td>${recCell(r, c.event)}${histText(r.history) ? `<span class="rec-sub">父兄の入力: ${esc(histText(r.history))}</span>` : ''}</td></tr>`).join('')
     : '<tr><td colspan="4" class="empty">このクラスに選手がいません</td></tr>';
 }
 $('sd-body').addEventListener('change', async (e) => {
@@ -1665,8 +1714,9 @@ function showPop(id, ln) {
   const pop = $('pk-pop');
   pop.innerHTML = `<div class="pp-name">${r.seed ? '<span style="color:#c98a00">★</span>' : ''}${esc(r.player_name)}</div><div class="pp-kana">${esc(r.player_kana || '')}</div>
     <div class="pp-sub">${esc(r.grade || '')}・${esc(r.affiliation || '所属なし')}${r.seed ? '・シード' + r.seed : ''}${bt ? '・ゼッケン ' + esc(bt) : ''}</div>
-    <div class="pp-h">戦歴</div>${hs.length ? '<ul>' + hs.map((x) => `<li>${esc(x.t)}${x.k ? ' <b>' + esc(x.k) + '</b>' : ''}</li>`).join('') + '</ul>' : '<p class="pp-none">戦歴の入力はありません</p>'}
-    <p class="pp-note">戦歴は父兄の入力です。</p>`;
+    <div class="pp-h">公式戦績（大会の結果）</div>${popRecs(r)}
+    <div class="pp-h">戦歴（父兄の入力）</div>${hs.length ? '<ul>' + hs.map((x) => `<li>${esc(x.t)}${x.k ? ' <b>' + esc(x.k) + '</b>' : ''}</li>`).join('') + '</ul>' : '<p class="pp-none">戦歴の入力はありません</p>'}
+    <p class="pp-note">公式戦績は、前の大会の結果を氏名で当てはめたものです。所属が違うときは別の人かもしれません。</p>`;
   pop.style.display = '';
   // 行の外側（右のブロックなら左、左のブロックなら右）に出す。画面からはみ出すときは反対側へ
   const rc = ln.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, right = !!ln.closest('.col.right');
@@ -2695,6 +2745,137 @@ function moveClass(id, blks, from, court, at, beforeId) {
 }
 
 init();
+
+// ══════════════════════════════════════════════
+//  公式戦績（大会の結果から残す戦績。父兄の書く戦歴とは別）  kw_player_records_v1.sql
+// ══════════════════════════════════════════════
+// REC: {ok, byEntry: Map(申込の id → [{t,d,ev,c,r,a}]), sources, saved, saved_at}。関数が無いときは {ok:false}
+const RANK = { 1: '優勝', 2: '準優勝', 3: '3位', 5: '5位' };
+async function loadRecs() {
+  try {
+    const { data, error } = await sb.rpc('kw_records_get', { p_tournament: T });
+    if (error || !data || !data.ok) { REC = { ok: false, byEntry: new Map(), sources: [], saved: 0 }; return; }
+    const m = new Map(); (data.recs || []).forEach((x) => { if (!m.has(x.e)) m.set(x.e, []); m.get(x.e).push(x); });
+    REC = { ok: true, byEntry: m, sources: data.sources || [], saved: data.saved || 0, saved_at: data.saved_at };
+  } catch (_) { REC = { ok: false, byEntry: new Map(), sources: [], saved: 0 }; }
+}
+const recsOf = (r) => (REC && REC.byEntry.get(r.entry_id)) || [];
+const recYear = (x) => (x.d ? String(x.d).slice(0, 4) + '年 ' : '');
+const affDiff = (x, r) => x.a && String(x.a).replace(/\s/g, '') !== String(r.affiliation || '').replace(/\s/g, '');
+// シードの一覧の欄: 同じ種目の戦績だけ
+function recCell(r, ev) {
+  const xs = recsOf(r).filter((x) => x.ev === ev);
+  return xs.length ? xs.slice(0, 3).map((x) => `<span class="badge seed">${esc(recYear(x) + x.c + ' ' + RANK[x.r])}</span>${affDiff(x, r) ? `<span class="rec-sub">前の所属: ${esc(x.a)}</span>` : ''}`).join(' ') : '';
+}
+function popRecs(r) {
+  const xs = recsOf(r);
+  if (!xs.length) return `<p class="pp-none">${REC && REC.ok ? '残っている戦績はありません' : '（公式戦績の SQL がまだです）'}</p>`;
+  return '<ul>' + xs.slice(0, 6).map((x) => `<li class="rec">${esc(recYear(x) + x.t)}<br>${EVENT[x.ev] || ''} ${esc(x.c)} <b>${RANK[x.r]}</b>${affDiff(x, r) ? `<br><span class="pp-aff">この時の所属: ${esc(x.a)}</span>` : ''}</li>`).join('') + '</ul>';
+}
+
+// ── 2 分割とシード: 前の大会の戦績からシード ──
+function renderSeedSrc() {
+  const sel = $('sr-src'), cur = sel.value;
+  const src = (REC && REC.sources) || [];
+  sel.innerHTML = src.length ? src.map((x) => `<option value="${esc(x.key)}">${esc(recYear(x) + x.name)}（${x.n}件）</option>`).join('')
+    : `<option value="">${REC && REC.ok ? '残っている戦績がありません' : '公式戦績の SQL（kw_player_records_v1.sql）がまだです'}</option>`;
+  if (cur && src.some((x) => x.key === cur)) sel.value = cur;
+  $('sr-check').disabled = !src.length;
+  $('sr-apply').disabled = !SR || SR.key !== sel.value || SR.fifth !== $('sr-fifth').checked || !SR.rows.some((x) => x.state === 'new');
+  renderSeedPreview();
+}
+function renderSeedPreview() {
+  const o = $('sr-out');
+  if (!SR) { o.innerHTML = ''; return; }
+  const ST = { new: '', keep: '（今のまま）', over: '（9人目以降）' };
+  const n = SR.rows.filter((x) => x.state === 'new').length;
+  o.innerHTML = `<p style="font-weight:800;margin:6px 0 8px">${SR.applied != null ? `シードを ${SR.applied}人に入れました。` : `シードを入れる選手: ${n}人`}（当てはまらなかった入賞者: ${SR.missing.length}人）</p>
+    <div class="scroll" style="max-height:520px"><table><thead><tr><th>今年のクラス</th><th>種目</th><th>シード</th><th>選手</th><th>今年の所属</th><th>前の大会の成績</th><th>注意</th></tr></thead><tbody>
+    ${SR.rows.length ? SR.rows.map((x) => `<tr><td>${esc(x.cls || '')}</td><td>${EVENT[x.ev] || ''}</td><td style="white-space:nowrap">${x.seed ? '★' + x.seed : ''}${ST[x.state]}</td>
+      <td><span class="player">${esc(x.name)}</span></td><td>${esc(x.aff)}</td><td>${esc(x.prev)}</td><td>${x.note ? `<span class="badge warn" style="white-space:normal">${esc(x.note)}</span>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="empty">当てはまる選手がいません</td></tr>'}</tbody></table></div>
+    ${SR.missing.length ? `<details style="margin-top:10px"><summary style="font-weight:800;cursor:pointer">当てはまらなかった入賞者（${SR.missing.length}人）</summary>
+      <div class="scroll" style="max-height:360px"><table><thead><tr><th>種目</th><th>選手</th><th>所属</th><th>前の大会の成績</th><th>わけ</th></tr></thead><tbody>
+      ${SR.missing.map((x) => `<tr><td>${EVENT[x.ev] || ''}</td><td>${esc(x.name)}</td><td>${esc(x.aff || '')}</td><td>${esc(x.prev)}</td><td>${esc(x.why)}${x.why === '同じ氏名が2人以上' ? '（手で付けてください）' : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
+}
+async function seedFromRecs(apply) {
+  const key = $('sr-src').value, fifth = $('sr-fifth').checked; if (!key) return;
+  if (apply && !confirm('一覧の内容で、シードを入れます（すでにシードのあるクラスは変えません）。よろしいですか？')) return;
+  const d = await call('kw_seed_from_records', { p_tournament: T, p_source: key, p_fifth: fifth, p_apply: !!apply });
+  if (!d) return;
+  SR = { key, fifth, rows: d.rows || [], missing: d.missing || [], applied: apply ? d.applied : null };
+  if (apply) { const keep = SR; await load(); SR = keep; toast(`シードを ${d.applied}人に入れました`, 'ok'); }
+  renderSeedSrc();
+}
+$('sr-check').addEventListener('click', () => seedFromRecs(false));
+$('sr-apply').addEventListener('click', () => seedFromRecs(true));
+$('sr-src').addEventListener('change', () => { SR = null; renderSeedSrc(); });
+$('sr-fifth').addEventListener('change', () => { SR = null; renderSeedSrc(); });
+
+// ── 7 結果と戦績 ──
+// RS: {list: [{c, ranks:{1:[id],2:[id],3:[...],5:[...]}, done, any}], info: Map(種目の行の id → 行)}
+async function loadResult() {
+  const cls = D.classes.filter((c) => c.count > 0 && c.state !== 'draft')
+    .sort((a, b) => (a.event === b.event ? 0 : a.event === 'kata' ? -1 : 1) || (a.sort_order ?? 0) - (b.sort_order ?? 0) || String(a.name).localeCompare(String(b.name), 'ja'));
+  $('rs-out').innerHTML = `<p class="empty">結果を読んでいます…（${cls.length}クラス）</p>`;
+  $('rs-load').disabled = true;
+  const list = [];
+  try {
+    for (const c of cls) {
+      const [g, rr] = await Promise.all([sb.rpc('kw_bracket_get', { p_class: c.id }), sb.rpc('kw_bracket_results_get', { p_class: c.id })]);
+      const d = g.data, rs = rr.data;
+      if (!d || !d.ok || !d.bracket) continue;
+      const B = d.bracket.block_count, R = d.bracket.rows;
+      const slots = new Map(d.slots.map((s) => [KB.key(s.b, s.p), s.e]));
+      const prog = KV.progress(KB.layout(B, R), slots, KV.resultMap(rs && rs.ok ? rs.results : []));
+      const ranks = { 1: prog.champion ? [prog.champion] : [], 2: prog.champion && prog.second ? [prog.second] : [], 3: prog.thirdsNow || [], 5: prog.fifths || [] };
+      list.push({ c, ranks, done: !!prog.champion, any: prog.any });
+    }
+  } catch (e) { console.error(e); toast('結果を読めませんでした。', 'ng'); }
+  $('rs-load').disabled = false;
+  RS = { list, info: new Map(D.rows.map((r) => [r.event_id, r])) };
+  renderResult();
+}
+function renderResult() {
+  if (!RS) return;
+  const nm = (id) => { const r = RS.info.get(id); return r ? `<b>${esc(r.player_name)}</b><span>${esc(r.affiliation || '')}</span>` : ''; };
+  const cell = (ids, i, k) => `<td class="nm r${k}">${ids[i] ? nm(ids[i]) : ''}</td>`;
+  const done = RS.list.filter((x) => x.done).length, n = RS.list.reduce((s, x) => s + [1, 2, 3, 5].reduce((t, k) => t + x.ranks[k].length, 0), 0);
+  $('rs-out').innerHTML = RS.list.length ? `<p style="font-weight:800;margin:4px 0 8px">配置済み ${RS.list.length}クラスのうち、決勝まで終わったクラス ${done}。入賞者 ${n}人。</p>
+    <div class="scroll" style="max-height:none"><table class="rs-t"><thead><tr><th>種目</th><th>クラス</th><th>優勝</th><th>準優勝</th><th>3位</th><th>3位</th><th>5位</th><th>5位</th><th>5位</th><th>5位</th><th>状態</th></tr></thead><tbody>
+    ${RS.list.map((x) => `<tr><td><span class="badge ${x.c.event}">${EVENT[x.c.event]}</span></td><td><span class="player">${esc(x.c.name)}</span></td>
+      ${cell(x.ranks[1], 0, 1)}${cell(x.ranks[2], 0, 2)}${cell(x.ranks[3], 0, 3)}${cell(x.ranks[3], 1, 3)}${[0, 1, 2, 3].map((i) => cell(x.ranks[5], i, 5)).join('')}
+      <td>${x.done ? '<span class="badge ok">終わり</span>' : x.any ? '<span class="badge warn">試合中</span>' : '<span class="badge off">結果なし</span>'}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="empty">配置済みのクラスがありません。</p>';
+  $('rs-xlsx').disabled = !n; $('rs-save').disabled = !n || !(REC && REC.ok);
+  $('rs-saved').textContent = !(REC && REC.ok) ? '公式戦績の SQL（kw_player_records_v1.sql）がまだです' :
+    REC.saved ? `この大会の戦績: ${REC.saved}件を残しています${REC.saved_at ? '（' + new Date(REC.saved_at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '）' : ''}` : 'この大会の戦績はまだ残していません';
+}
+$('rs-load').addEventListener('click', loadResult);
+$('rs-save').addEventListener('click', async () => {
+  const rows = []; RS.list.forEach((x) => [1, 2, 3, 5].forEach((k) => x.ranks[k].forEach((e) => rows.push({ e, r: k }))));
+  const yet = RS.list.filter((x) => !x.done).length;
+  if (!confirm(`${rows.length}人の結果を、選手の公式戦績に残します。${REC.saved ? '前に残したこの大会の分は入れ替えます。' : ''}${yet ? `\n決勝まで終わっていないクラスが ${yet} あります（決まっている順位だけ残します）。` : ''}\nよろしいですか？`)) return;
+  const d = await call('kw_records_save', { p_tournament: T, p_rows: rows }); if (!d) return;
+  await loadRecs(); renderResult(); toast(`${d.saved}人の結果を戦績に残しました`, 'ok');
+});
+$('rs-xlsx').addEventListener('click', () => {
+  if (typeof XLSX === 'undefined') { toast('Excel の部品（xlsx.full.min.js）が読み込めていません。', 'ng'); return; }
+  const o = $('tsel').selectedOptions[0], tn = (o ? o.textContent.split('｜')[0].replace(/（[^（）]*）$/, '') : '').trim() || '大会';
+  const wb = XLSX.utils.book_new();
+  const nm = (id) => { const r = RS.info.get(id); return r ? `${r.player_name}\n（${r.affiliation || ''}）` : ''; };
+  ['kata', 'kumite'].forEach((ev) => {
+    const xs = RS.list.filter((x) => x.c.event === ev); if (!xs.length) return;
+    const aoa = [[`${tn}　入賞者一覧（${EVENT[ev]}）`], ['試合結果から算出（3位＝準決勝の負け、5位＝準々決勝の負け）。氏名の下の（　）は所属。該当者がいない欄は空欄。'], [],
+      ['クラス名', '優勝', '準優勝', '第3位', '第3位', '第5位', '第5位', '第5位', '第5位'],
+      ...xs.map((x) => [x.c.name, nm(x.ranks[1][0]), nm(x.ranks[2][0]), nm(x.ranks[3][0]), nm(x.ranks[3][1]), ...[0, 1, 2, 3].map((i) => nm(x.ranks[5][i]))])];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch: 26 }, ...Array(8).fill({ wch: 18 })];
+    ws['!rows'] = aoa.map((_, i) => (i >= 4 ? { hpt: 34 } : {}));
+    XLSX.utils.book_append_sheet(wb, ws, EVENT[ev]);
+  });
+  XLSX.writeFile(wb, `入賞者一覧_${tn.replace(/[\\/:*?"<>|]/g, '')}.xlsx`);
+});
 </script>
 </body>
 </html>

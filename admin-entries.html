@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜大会申込 運営者管理</title>
-<!-- admin-entries.html v2.2 (2026-12-12): 上の帯に「大会設定」「編成」「使い方」のボタン。性別「混合」と、学年のまとめた書き方・学年なし（道場の一括申込で入る）を絞り込みと編集で扱う。
+<!-- admin-entries.html v2.3 (2026-12-12): 選手詳細に「公式戦績（大会の結果）」を追加。前の大会の結果を氏名で当てはめて出す（kw_player_records_v1.sql が必要）。父兄の書く戦歴は「戦歴（父兄の入力）」として別に出す。
+     v2.2 (2026-12-12): 上の帯に「大会設定」「編成」「使い方」のボタン。性別「混合」と、学年のまとめた書き方・学年なし（道場の一括申込で入る）を絞り込みと編集で扱う。
      v2.1 (2026-11-24): 白地・大きい文字に変更。状態（申込済み／取消・除外）の絞り込みと表示を追加。身長・体重の列は一覧から外し、詳細とCSVに残した。 -->
 <style>
   :root{
@@ -610,7 +611,11 @@ function renderDetail(e){
       <div class="detail-value">${e.height ? escapeHtml(e.height)+'cm' : '-'} / ${e.weight ? escapeHtml(e.weight)+'kg' : '-'}</div>
     </div>
     <div class="detail-item">
-      <div class="detail-label">🥋 戦歴 (${historyItems.length}件)</div>
+      <div class="detail-label">🏅 公式戦績（大会の結果）</div>
+      <div class="history-list" id="rec-box"><div style="color:var(--txt3);font-size:15px">読み込み中…</div></div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-label">🥋 戦歴（父兄の入力・${historyItems.length}件）</div>
       <div class="history-list">
         ${historyItems.length === 0 ? '<div style="color:var(--txt3);font-size:15px">戦歴なし</div>' :
           historyItems.map((h, i) => `
@@ -636,6 +641,32 @@ function renderDetail(e){
   `;
   $('btn-edit').style.display = '';
   $('btn-save-edit').style.display = 'none';
+  loadRecords(e);
+}
+
+// 公式戦績（大会の結果から残したもの）。氏名で当てはめるので、所属が違うときは別の人かもしれない
+const RANK_LABEL = { 1: '優勝', 2: '準優勝', 3: '3位', 5: '5位（ベスト8）' };
+const recCache = new Map();
+async function loadRecords(e){
+  const box = () => $('rec-box');
+  const show = (html) => { if (box() && currentEditId === e.id) box().innerHTML = html; };
+  if (!e.tournament_id) { show('<div style="color:var(--txt3);font-size:15px">大会が決まっていない申込です</div>'); return; }
+  try {
+    let d = recCache.get(e.tournament_id);
+    if (!d) {
+      const r = await sb.rpc('kw_records_get', { p_tournament: e.tournament_id });
+      if (r.error || !r.data || !r.data.ok) { show('<div style="color:var(--txt3);font-size:15px">公式戦績はまだ使えません（kw_player_records_v1.sql の実行が必要です）</div>'); return; }
+      d = r.data; recCache.set(e.tournament_id, d);
+    }
+    const xs = (d.recs || []).filter((x) => x.e === e.id);
+    const aff = (a) => String(a || '').replace(/\s/g, '');
+    show(xs.length ? xs.map((x) => `
+      <div class="history-entry">
+        <strong>${escapeHtml(RANK_LABEL[x.r] || '')}</strong>${x.ev === 'kata' ? '形' : '組手'} ${escapeHtml(x.c)}
+        <br><span style="color:var(--txt3)">${x.d ? escapeHtml(String(x.d).slice(0, 4)) + '年 ' : ''}${escapeHtml(x.t)}</span>
+        ${x.a && aff(x.a) !== aff(e.affiliation) ? '<br><span style="color:#8a5a00;font-weight:700">この時の所属: ' + escapeHtml(x.a) + '（別の人かもしれません）</span>' : ''}
+      </div>`).join('') : '<div style="color:var(--txt3);font-size:15px">残っている戦績はありません</div>');
+  } catch (err) { console.error(err); show('<div style="color:var(--txt3);font-size:15px">読み込めませんでした</div>'); }
 }
 
 function renderEditForm(e){
