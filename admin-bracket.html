@@ -4,7 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.14 (2026-12-12): 「7 結果と戦績」を追加。配置済みのクラスの試合結果から入賞者（優勝・準優勝・3位・5位＝ベスト8）の一覧を出し、Excel に書き出し、選手ごとの公式戦績として残す（父兄の書く戦歴とは別。kw_player_records_v1.sql が必要）。
+<!-- admin-bracket.html v3.16 (2026-12-12): 「6 進行表」に「決勝の時間」（部の最後／クラスが終わったらすぐ。kw_bracket_phase2_v7.sql）。「3 配置と調整」で、まだ配置していないクラスを開くと、自動で配置した案（シード入り）を出す。
+     v3.15 (2026-12-12): 進行表で、形の決勝を、その部の形の試合が終わったらすぐ（組手のクラスとクラスのあいだ）に入れる。それまでは組手を含むすべての試合のあとだった。
+     v3.14 (2026-12-12): 「7 結果と戦績」を追加。配置済みのクラスの試合結果から入賞者（優勝・準優勝・3位・5位＝ベスト8）の一覧を出し、Excel に書き出し、選手ごとの公式戦績として残す（父兄の書く戦歴とは別。kw_player_records_v1.sql が必要）。
      「2 分割とシード」に、前の大会の戦績からシードを入れる欄を追加。選手の吹き出しとシードの一覧に公式戦績を出す。
      v3.13 (2026-12-12): 一括申込の読み直しで上書きするようになった（kw_bulk_import_v5.sql）のに合わせ、「既存に追加」を「既存を更新」に、説明文を直した。
      v3.12 (2026-12-12): 上の帯に「申込管理」（admin-entries.html）のボタンを追加。
@@ -170,6 +172,7 @@
   .warns .ng{background:#ffe6e8;border:2px solid #d9485a;color:#9a1020}
   .warns .warn{background:#fff4d6;border:2px solid #d9a400;color:#5c4300}
   .warns .ok{background:#dff3e6;border:2px solid #4caf73;color:#0f5a2e}
+  .warns .info{background:#e6eeff;border:2px solid #7aa7e8;color:#0a3a8a}
   .tray{margin-bottom:14px;padding:12px 14px;border:2px dashed var(--line2);border-radius:10px}
   .tray b{display:block;margin-bottom:8px}
   .chip{display:inline-flex;gap:6px;align-items:center;margin:0 8px 8px 0;padding:6px 12px;border:2px solid var(--line2);border-radius:8px;background:#fff;font-weight:800;cursor:grab}
@@ -597,6 +600,7 @@
           <div class="filter-field" style="min-width:0"><label for="sc-pm">昼休み（終わり）＝午後の開始</label><input class="ct-in time" type="time" id="sc-pm" /></div>
           <div class="filter-field" style="min-width:0"><label for="sc-award">表彰式（分）</label><input class="num" type="number" id="sc-award" min="0" max="120" /></div>
           <div class="filter-field" style="min-width:0"><label for="sc-kata">形の進め方</label><select class="cell" id="sc-kata"><option value="mixed">組手と混ぜる（クラスの順番どおり）</option><option value="first">午前の最初に形をまとめる</option><option value="court">形は1つのコートで通して行う</option></select></div>
+          <div class="filter-field" style="min-width:0"><label for="sc-final">決勝の時間</label><select class="cell" id="sc-final"><option value="part">部の最後（形の決勝は形の試合のあと）</option><option value="class">クラスが終わったらすぐ</option></select></div>
           <div class="filter-field" style="min-width:0" id="sc-kata-court-f"><label for="sc-kata-court">形のコート</label><select class="cell" id="sc-kata-court"></select></div>
           <div class="filter-field" style="min-width:0" id="sc-kstart-f"><label for="sc-kstart">組手の開始</label><input class="ct-in time" type="time" id="sc-kstart" /></div>
           <div class="filter-field" style="min-width:0"><label for="sc-kmin">組手1試合（分）</label><input class="num" type="number" id="sc-kmin" min="1" max="30" step="0.5" /></div>
@@ -644,7 +648,7 @@
       </div>
     </div>
   </div>
-  <div class="ver">編成画面 v3.14</div>
+  <div class="ver">編成画面 v3.16</div>
 </div>
 
 <div id="toast"></div>
@@ -1060,12 +1064,48 @@ const KS = (() => {
   //   3) 敗者復活（行う大会）は準決勝のあと、敗者復活のコート（未定なら A のコート）で
   //   4) 決勝は、クラスごとに、決勝のコート（未定なら A のコート）で。並びは 形 → 組手男子 → 組手女子 … → クラスの順番。
   //      時刻を手で動かした決勝はその時刻に（そのコートのほかの試合は、その決勝をよけて入る）。
-  //      ほかの決勝は、その部の試合がすべて終わってから。形を通して行うときの形の決勝は、形が終わりしだい。最後に表彰式
+  //      opt.finalMode = class のときは、形も組手も、そのクラスの試合が終わったらすぐ決勝。
+  //      それ以外（part）: 形の決勝は、その部の形の試合が終わりしだい（組手のクラスとクラスのあいだ）。組手の決勝は、その部の試合がすべて終わってから。形を通して行うときの形の決勝は、形が終わりしだい。最後に表彰式
   //   戻り値: {items: [{court, start, end, kind: block|semi|rep|final|award, cls, block, label, names, ids, pinned}], starts: Map(クラス → 開始),
   //            ready: Map(クラス → 決勝の前まで終わる時刻), late: [{cls, at}] 手で直した時刻にはコートが空いていないクラス, ends: {1, 2},
   //            moved: [クラス] 昼休みにかかるため、昼休みのあとへ回したクラス, lunch: {s, e} または null,
   //            early: [{label, at, ready}] 試合が終わる前の時刻に動かした決勝}
+  // 形の決勝は、その部の形の試合がすべて終わったら、組手の試合の合間（クラスとクラスのあいだ）に入れる。
+  //   一度計算して形の終わる時刻を出し、そこに形の決勝を置いて（組手はよける）計算し直す。形の終わりが変わらなくなるまで繰り返す
   function schedule(cls, courts, set, rep, opt) {
+    if (opt.kataMode === 'court' || opt.finalMode === 'class') return schedule1(cls, courts, set, rep, opt);
+    let r = schedule1(cls, courts, set, rep, opt), prev = '';
+    for (let it = 0; it < 5; it++) {
+      const p = kataPins(r, cls, courts, set, rep), key = JSON.stringify([...p]);
+      if (!p.size || key === prev) break;
+      prev = key; r = schedule1(cls, courts, set, rep, { ...opt, kataPins: p });
+    }
+    return r;
+  }
+  function kataPins(r, cls, courts, set, rep) {
+    const known = new Set(courts.map((k) => k.id)), out = new Map(), L = r.lunch;
+    const gend = (g) => (g === '男子' ? 0 : g === '女子' ? 1 : 2);
+    const busy = (court, t) => r.items.find((x) => x.court === court && x.kind !== 'final' && x.kind !== 'award' && x.start < t && t < x.end);
+    [1, 2].forEach((sess) => {
+      const ks = cls.filter((c) => c.event === 'kata' && (c.session || 1) === sess && r.ready.has(c.id));
+      if (!ks.length) return;
+      const kEnd = Math.max(...ks.map((c) => r.ready.get(c.id)));
+      const byCourt = new Map();
+      ks.filter((c) => c.finalAt == null).forEach((c) => { const fc = known.has(c.final) ? c.final : c.courts[0]; if (!byCourt.has(fc)) byCourt.set(fc, []); byCourt.get(fc).push(c); });
+      byCourt.forEach((g, court) => {
+        g.sort((a, b) => gend(a.gender) - gend(b.gender) || a.order - b.order);
+        let t = kEnd, x;
+        while (true) {   // 組手のクラスの途中なら、そのクラスが終わるまで待つ。昼休みにかかるなら昼休みのあと
+          if ((x = busy(court, t))) { t = x.end; continue; }
+          if (L && t >= L.s && t < L.e) { t = L.e; continue; }
+          break;
+        }
+        g.forEach((c) => { out.set(c.id, t); t += cost(c, set, rep).sec; });
+      });
+    });
+    return out;
+  }
+  function schedule1(cls, courts, set, rep, opt) {
     const items = [], starts = new Map(), ready = new Map(), late = [], ends = {}, known = new Set(courts.map((k) => k.id)), moved = [], early = [];
     const L = opt.lunchStart != null && opt.pm != null && opt.lunchStart < opt.pm ? { s: opt.lunchStart, e: opt.pm } : null;
     const hits = (a, b) => !!L && b > L.s && a < L.e;   // 昼休みにかかる
@@ -1079,8 +1119,11 @@ const KS = (() => {
     const res = new Map(), pins = new Map();   // res: コート → [{s, e}]、pins: まとまり → 開始
     const groupsAll = new Map();
     cls.filter(ok).forEach((c) => { const k = gkey(c); if (!groupsAll.has(k)) groupsAll.set(k, []); groupsAll.get(k).push(c); });
+    const autoPin = new Set();   // 形の決勝を、形の終わりに置いたもの（手で動かした決勝とは別）
     groupsAll.forEach((g, k) => {
-      const ps = g.map((c) => c.finalAt).filter((x) => x != null); if (!ps.length) return;
+      let ps = g.map((c) => c.finalAt).filter((x) => x != null);
+      if (!ps.length && opt.kataPins) { ps = g.map((c) => opt.kataPins.get(c.id)).filter((x) => x != null); if (ps.length) autoPin.add(k); }
+      if (!ps.length) return;
       const dur = g.reduce((x, c) => x + cost(c, set, rep).sec, 0);
       let s0 = Math.min(...ps); if (hits(s0, s0 + dur)) s0 = L.e;
       pins.set(k, s0);
@@ -1122,6 +1165,15 @@ const KS = (() => {
         items.push({ court, start: s0, end: e, kind: 'rep', cls: c, n: t.rep }); free.set(court, e); done = e;
       }
       ready.set(c.id, done);
+      // 決勝をクラスごとに行うとき: そのクラスの試合が終わったら、すぐ決勝のコートで（時刻を手で動かした決勝は除く）
+      if (opt.finalMode === 'class' && c.finalAt == null) {
+        const court = finCourt(c); if (!free.has(court)) free.set(court, base);
+        const s0 = fit(court, Math.max(done, free.get(court)), t.sec), e = s0 + t.sec;
+        items.push({ court, start: s0, end: e, kind: 'final', n: 1, ids: [c.id], pinned: false,
+          label: (c.event === 'kata' ? '形' : '組手') + (c.gender && c.gender !== '混合' ? c.gender : '') + '決勝', names: [c.name] });
+        free.set(court, Math.max(free.get(court), e));
+        return { c, court, sec: t.sec, done, key: gkey(c), inline: true };
+      }
       return { c, court: finCourt(c), sec: t.sec, done, key: gkey(c) };
     };
     // 昼休みにかかったら、入れ直して昼休みのあとから始める
@@ -1137,23 +1189,24 @@ const KS = (() => {
     const putFinals = (all, free, base) => {
       [...new Set(all.map((f) => f.court))].forEach((court) => {
         const grp = new Map();
-        all.filter((f) => f.court === court).forEach((f) => { if (!grp.has(f.key)) grp.set(f.key, []); grp.get(f.key).push(f); });
+        const mine = all.filter((f) => f.court === court), mineIds = new Set(mine.map((f) => f.c.id));
+        mine.filter((f) => !f.inline).forEach((f) => { if (!grp.has(f.key)) grp.set(f.key, []); grp.get(f.key).push(f); });
         const gs = [...grp.entries()].map(([k, g]) => ({ k, g, wait: Math.max(...g.map((f) => f.wait)), ready: Math.max(...g.map((f) => f.done)) }))
           .sort((a, b) => a.wait - b.wait || GORD[a.g[0].c.event] - GORD[b.g[0].c.event] || gend(a.g[0].c.gender) - gend(b.g[0].c.gender) || a.g[0].c.order - b.g[0].c.order);
         let cur = free.get(court) == null ? base : free.get(court), last = cur;
         gs.forEach(({ k, g, wait, ready: rd }) => {
           const dur = g.reduce((x, f) => x + f.sec, 0), c0 = g[0].c, pinned = pins.has(k);
           let s0;
-          if (pinned) { s0 = pins.get(k); if (s0 < rd) early.push({ label: (c0.event === 'kata' ? '形 ' : '') + c0.name, at: s0, ready: rd }); }
+          if (pinned) { s0 = pins.get(k); if (s0 < rd && !autoPin.has(k)) early.push({ label: (c0.event === 'kata' ? '形 ' : '') + c0.name, at: s0, ready: rd }); }
           else { s0 = Math.max(cur, wait); if (hits(s0, s0 + dur)) s0 = Math.max(s0, L.e); s0 = fit(court, s0, dur); cur = s0 + dur; }
-          items.push({ court, start: s0, end: s0 + dur, kind: 'final', n: g.length, ids: g.map((f) => f.c.id), pinned,
+          items.push({ court, start: s0, end: s0 + dur, kind: 'final', n: g.length, ids: g.map((f) => f.c.id), pinned: pinned && !autoPin.has(k),
             label: (c0.event === 'kata' ? '形' : '組手') + (c0.gender && c0.gender !== '混合' ? c0.gender : '') + '決勝',
             names: g.slice().sort((a, b) => a.c.order - b.c.order).map((f) => f.c.name) });
           last = Math.max(last, s0 + dur);
         });
         // 表彰式: そのコートの最後の決勝のすぐあと。ほかの試合・昼休みと重なるなら、空いている所まで下げる
         if (opt.award) {
-          const finEnd = Math.max(...items.filter((x) => x.kind === 'final' && x.court === court && gs.some((g) => g.g.some((f) => x.ids.includes(f.c.id)))).map((x) => x.end));
+          const finEnd = Math.max(...items.filter((x) => x.kind === 'final' && x.court === court && x.ids.some((id) => mineIds.has(id))).map((x) => x.end));
           let a = finEnd, moved2 = true;
           while (moved2) {
             moved2 = false;
@@ -1573,7 +1626,9 @@ $('sd-body').addEventListener('change', async (e) => {
 const LETTER = KV.LETTER;
 let PL = null;   // 開いているクラスの表 {cls, B, R, version, slots: Map("b:l" → 種目の行の id), locks: Set, dirty, undo, redo, sel}
 // to: 移る先の段階。表の変更は「3 配置と調整」に戻れば残り、コートの変更は「5 コート」に戻れば残る
-const dirtyFor = (to) => (PL && PL.dirty && to !== 'place') || (CT && (CT.dirtyC || CT.dirtyA) && to !== 'court' && to !== 'sched') || (SC && SC.dirty && to !== 'sched');
+// 開いたときに出した自動配置の案は、手を加えていなければ「保存していない変更」として止めない
+const plDirty = () => !!(PL && PL.dirty && !(PL.proposal && !PL.undo.length));
+const dirtyFor = (to) => (plDirty() && to !== 'place') || (CT && (CT.dirtyC || CT.dirtyA) && to !== 'court' && to !== 'sched') || (SC && SC.dirty && to !== 'sched');
 const leaveOk = (to) => !dirtyFor(to) || confirm('保存していない変更があります。保存せずに移りますか？');
 window.addEventListener('beforeunload', (e) => { if (dirtyFor('')) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -1591,7 +1646,12 @@ async function openClass(id) {
   const b = d.bracket, B = (b && b.block_count) || c.suggest, n = D.rows.filter((r) => r.bracket_class_id === id).length;
   PL = { cls: id, B, R: (b && b.rows) || Math.max(1, Math.ceil(n / B)), version: (b && b.version) || 0,
     slots: new Map(d.slots.map((s) => [KB.key(s.b, s.p), s.e])), locks: new Set(d.slots.filter((s) => s.l).map((s) => s.e)),
-    dirty: false, undo: [], redo: [], sel: null, saved: !!(b && b.state !== 'draft'), results: KV.resultMap(rs ? rs.results : []) };
+    dirty: false, undo: [], redo: [], sel: null, saved: !!(b && b.state !== 'draft'), results: KV.resultMap(rs ? rs.results : []), proposal: false };
+  // まだ配置していないクラスは、開いたときに自動で配置した案を出す（シードは決まった位置に入る）。保存するまで確定しない
+  if (!PL.slots.size && !PL.saved) {
+    const players = [...plInfo().values()];
+    if (players.length) { PL.slots = KB.autoPlace(players, PL.B, PL.R, new Map()); PL.dirty = true; PL.proposal = true; }
+  }
   renderPlace();
 }
 
@@ -1625,6 +1685,7 @@ function renderPlace() {
   // 注意
   const ws = [], bad = new Set();
   if (!PL.slots.size) ws.push(['warn', 'まだ配置していません。「自動で配置」を押してください。']);
+  if (PL.proposal && PL.dirty) ws.push(['info', '自動で配置した案です（シードは決まった位置、同じ道場はなるべく1回戦で当てない）。直すところがあれば入れ替えてから、「保存」を押してください。保存するまで確定しません。']);
   if (tray.length && PL.slots.size) ws.push(['ng', `表に入っていない選手が ${tray.length}名います。空いた行に入れてください（行が足りないときは、行数を増やして配置し直します）。`]);
   W.sameDojo.forEach((x) => { x.lines.forEach((l) => bad.add(KB.key(x.b, l))); });
   if (W.sameDojo.length) ws.push(['ng', `1回戦で同じ道場の選手が当たる組が ${W.sameDojo.length}組あります（赤い行）: ${W.sameDojo.map((x) => zek(x.b, x.lines[0]) + '−' + zek(x.b, x.lines[1])).join('、')}`]);
@@ -1657,7 +1718,7 @@ function renderPlace() {
 }
 
 $('pc-body').addEventListener('click', async (e) => {
-  const r = e.target.closest('[data-pc]'); if (!r || (PL && PL.cls === r.dataset.pc) || !leaveOk()) return;
+  const r = e.target.closest('[data-pc]'); if (!r || (PL && PL.cls === r.dataset.pc) || (plDirty() && !confirm('保存していない変更があります。保存せずに移りますか？'))) return;
   hidePop(); await openClass(r.dataset.pc);
 });
 function autoPlace() {
@@ -1762,7 +1823,7 @@ $('pk-save').addEventListener('click', async () => {
   const slots = [...PL.slots].map(([k, id]) => { const [b, p] = k.split(':').map(Number); return { b, p, e: id, l: PL.locks.has(id) }; });
   const d = await call('kw_bracket_save', { p_class: PL.cls, p_blocks: PL.B, p_rows: PL.R, p_slots: slots, p_version: PL.version });
   if (!d) return;
-  PL.version = d.version; PL.dirty = false; PL.saved = true; PL.undo = []; PL.redo = [];
+  PL.version = d.version; PL.dirty = false; PL.saved = true; PL.proposal = false; PL.undo = []; PL.redo = [];
   const bibLocked = !!(BIB && BIB.locked_at);
   BIB = null; CT = null; SC = null;   // 表が変わったので、ゼッケンとコートは次に開くとき読み直す
   await load();
@@ -2183,6 +2244,9 @@ async function loadCourt() {
   // データベースが古い（v6 の SQL を実行し直していない）と、時刻を保存できない
   CT.oldDb = !('lunch_start' in d.settings) || (d.assign.length > 0 && !('final_at' in d.assign[0]));
   setAssign(d.assign);
+  // 決勝の時間の選び方（v7）。関数が無ければ「部の最後」で計算し、注意を出す
+  CT.finalMode = 'part'; CT.noFinalMode = false;
+  try { const r = await sb.rpc('kw_final_mode_get', { p_tournament: T }); if (r.data && r.data.ok) CT.finalMode = r.data.final_mode; else CT.noFinalMode = true; } catch (_) { CT.noFinalMode = true; }
   SC = null;
   renderCourt();
   if (step === 'sched') renderSched();
@@ -2401,7 +2465,7 @@ function schedNow() {
   const cls = courtClasses().map((c) => { const a = CT.assign.get(c.id); return { ...c, session: a.session, order: a.order, courts: a.courts, final: a.final, rep: a.rep, startAt: KS.toSec(SC.starts.get(c.id)), finalAt: KS.toSec(SC.finals.get(c.id)) }; });
   const set = schedSet();
   const r = KS.schedule(cls, savedCourts(), set, !!CT.settings.repechage, { am: KS.toSec(SC.am), pm: KS.toSec(SC.pm), award: (Number(SC.award) || 0) * 60,
-    kataMode: CT.settings.kata_mode || 'mixed', kataCourt: CT.settings.kata_court_id, kumiteStart: KS.toSec(SC.kstart), lunchStart: KS.toSec(SC.lunch) });
+    finalMode: CT.finalMode || 'part', kataMode: CT.settings.kata_mode || 'mixed', kataCourt: CT.settings.kata_court_id, kumiteStart: KS.toSec(SC.kstart), lunchStart: KS.toSec(SC.lunch) });
   return { cls, r };
 }
 function renderSched() {
@@ -2415,6 +2479,7 @@ function renderSched() {
   const dirty = SC.dirty || CT.dirtyA;
   $('sc-dirty').style.display = dirty ? '' : 'none'; $('sc-save').disabled = !dirty || CT.dirtyC;
   $('sc-kata').value = CT.settings.kata_mode || 'mixed';
+  $('sc-final').value = CT.finalMode || 'part';
   $('sc-kata-court').innerHTML = savedCourts().map((k) => `<option value="${esc(k.id)}" ${k.id === CT.settings.kata_court_id ? 'selected' : ''}>${esc(k.code)}コート${k.is_final ? '（決勝用）' : ''}</option>`).join('');
   $('sc-kata-court-f').style.display = CT.settings.kata_mode === 'court' ? '' : 'none';
   const tname = (($('tsel').selectedOptions[0] || {}).textContent || '').split('｜')[0];
@@ -2427,6 +2492,7 @@ function renderSched() {
   if (!ks.length) ws.push(['warn', 'コートがありません。「5 コート」でコートを作ってください。']);
   if (CT.dirtyC) ws.push(['warn', '「5 コート」で、コートの設定を保存してください。']);
   if (CT.dirtyA) ws.push(['warn', 'コートや順番を変えました。「保存」を押すと確定します。']);
+  if (CT.noFinalMode) ws.push(['warn', '「決勝の時間」を選ぶには、kw_bracket_phase2_v7.sql を実行してください（今は「部の最後」で計算しています）。']);
   if (CT.settings.kata_mode === 'court' && !savedCourts().some((k) => k.id === CT.settings.kata_court_id)) ws.push(['ng', '形を通して行うコートを選んでください。']);
   const none = cls.filter((c) => !r.starts.has(c.id) && c.n >= 2);
   if (none.length) ws.push(['ng', `コートが決まっていないため、表に入らないクラス: ${none.map((c) => EVENT[c.event] + ' ' + c.name).join('、')}`]);
@@ -2647,6 +2713,14 @@ async function saveKata() {
   toast('形の進め方を保存しました。コートの割当に合わせるには「自動で割り当て直す」を押してください。', 'ok');
 }
 $('sc-kata').addEventListener('change', saveKata);
+$('sc-final').addEventListener('change', async () => {
+  const mode = $('sc-final').value;
+  if (CT.noFinalMode) { toast('決勝の時間の選び方は、kw_bracket_phase2_v7.sql を実行すると使えます。', 'ng'); $('sc-final').value = CT.finalMode; return; }
+  const d = await call('kw_final_mode_set', { p_tournament: T, p_mode: mode });
+  if (!d) { $('sc-final').value = CT.finalMode; return; }
+  CT.finalMode = d.final_mode; renderSched();
+  toast(mode === 'class' ? '決勝は、クラスが終わったらすぐ行います' : '決勝は、部の最後に行います（形の決勝は形の試合のあと）', 'ok');
+});
 $('sc-kata-court').addEventListener('change', saveKata);
 // 自動で割り当て直す（「5 コート」の自動割当と同じ。形の進め方に合わせて、午前・午後と順番も変わる）
 function runAuto() {
