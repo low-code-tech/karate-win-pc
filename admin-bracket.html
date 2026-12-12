@@ -4,7 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.9 (2026-12-11): 戦歴の吹き出しは、押したときではなく、選手の行にマウスを重ねたときに出す（押すのは入れ替えのため）。シードの ★ は、行の外に専用の列を作って出す。
+<!-- admin-bracket.html v3.11 (2026-12-12): 一括申込のひな形で、学年・性別・組手クラス・形クラスを、その大会の一覧からプルダウンで選べるようにした。
+     v3.10 (2026-12-12): 道場の一括申込（Excel）で、性別「混合」、学年のまとめた書き方（小学1・2年 など）と空欄、半角の中点を受け付ける（kw_bulk_import_v2.sql が必要）。ひな形に例と「記入のきまり」を追加。
+     v3.9 (2026-12-11): 戦歴の吹き出しは、押したときではなく、選手の行にマウスを重ねたときに出す（押すのは入れ替えのため）。シードの ★ は、行の外に専用の列を作って出す。
      v3.8 (2026-12-11): 「3 配置と調整」の表で選手を押すと、戦歴（父兄の入力）を横に出す。シードは表の外に ★ と順位を付ける。
      v3.7 (2026-12-11): 「3 配置と調整」に「空き行を詰めて見る」（空き行を消して、紙の表・速報ページと同じ見た目で出す。見るだけ。対戦の組み方は変わらない）。
      v3.6 (2026-12-11): 父兄への SMS（速報の URL・動画のお知らせ）は運営だけが送る。運営でないアカウントには SMS の欄を出さず、案内だけを出す。
@@ -343,7 +345,7 @@
     <div id="p-prep">
       <div class="card" id="bk-card">
         <div class="card-h"><h3>道場の一括申込（Excel）を取り込む</h3>
-          <p>道場から届いた Excel を読み込みます。まず中身を確かめ、問題のない行だけを取り込みます。保護者の携帯番号は必ず入れてもらってください（番号の無い選手の保護者には SMS を送れません）。</p></div>
+          <p>道場から届いた Excel を読み込みます。まず中身を確かめ、問題のない行だけを取り込みます。保護者の携帯番号は必ず入れてもらってください（番号の無い選手の保護者には SMS を送れません）。性別は「男子」「女子」「混合」、学年は「小学3年生」のほか「小学1・2年」のようにまとめた書き方や空欄でもかまいません（中点は「・」「･」どちらでも読みます）。</p></div>
         <div class="card-b">
           <div class="tools">
             <button class="btn btn-secondary" id="bk-tpl">ひな形をダウンロード</button>
@@ -599,7 +601,7 @@
       </div>
     </div>
   </div>
-  <div class="ver">編成画面 v3.9</div>
+  <div class="ver">編成画面 v3.11</div>
 </div>
 
 <div id="toast"></div>
@@ -1844,16 +1846,79 @@ const BK_COLS = [
 let BK = null;   // { rows: [...], result }
 function bkReset() { BK = null; $('bk-res').style.display = 'none'; $('bk-file').value = ''; $('bk-body').innerHTML = ''; }
 $('bk-clear').addEventListener('click', bkReset);
+// 一括申込のひな形。学年・性別・組手クラス・形クラスは、その大会の一覧から選べる（プルダウン）
+const BK_ROWS = 1000;   // プルダウンを付ける行数
+// 学年の並び順（年少 -2 … 一般 13。まとめた書き方は最初の学年で並べ、1つの学年のあと）
+function gradeKey(g) {
+  const m = /^(年少|年中|年長|一般)|^(小学|中学|高校)(\d)/.exec(g); if (!m) return 99;
+  const n = m[1] ? { 年少: -2, 年中: -1, 年長: 0, 一般: 13 }[m[1]] : ({ 小学: 0, 中学: 6, 高校: 9 }[m[2]] + Number(m[3]));
+  return n + (g.includes('・') ? 0.5 : 0);
+}
+function gradeChoices() {
+  const set = new Set(['年少', '年中', '年長', '年中・年長', '小学1年生', '小学2年生', '小学3年生', '小学4年生', '小学5年生', '小学6年生',
+    '小学1・2年生', '小学3・4年生', '小学5・6年生', '中学1年生', '中学2年生', '中学3年生', '中学1・2年生', '中学2・3年生', '高校1年生', '高校2年生', '高校3年生', '一般']);
+  // クラス名にある、まとめた学年（小学1・2年生男子 → 小学1・2年生）も選べるようにする
+  (D ? D.classes : []).forEach((c) => {
+    const n = String(c.name).normalize('NFKC').replace(/[･·]/g, '・');
+    const m = /(小学|中学|高校)(\d(?:・\d)+)年/.exec(n); if (m) set.add(m[1] + m[2] + '年生');
+    const y = /(年少|年中|年長)(・(年少|年中|年長))+/.exec(n); if (y) set.add(y[0]);
+  });
+  return [...set].sort((a, b) => gradeKey(a) - gradeKey(b) || a.length - b.length || a.localeCompare(b, 'ja'));
+}
+// SheetJS（無料版）はプルダウンを書けないので、書き出した Excel の中の申込シートに直接書き足す
+const xmlEsc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function addDropdowns(buf, list) {
+  const cfb = XLSX.CFB.read(new Uint8Array(buf), { type: 'array' });
+  const i = cfb.FullPaths.findIndex((x) => /\/xl\/worksheets\/sheet1\.xml$/.test(x)); if (i < 0) throw new Error('sheet1 がありません');
+  const ent = cfb.FileIndex[i];
+  let xml = new TextDecoder().decode(ent.content);
+  const dv = list.map((d) => `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorStyle="${d.strict ? 'stop' : 'warning'}"`
+    + ` errorTitle="${xmlEsc(d.title)}" error="${xmlEsc(d.error)}" promptTitle="${xmlEsc(d.title)}" prompt="${xmlEsc(d.prompt)}" sqref="${d.col}2:${d.col}${BK_ROWS + 1}">`
+    + `<formula1>${xmlEsc(d.ref)}</formula1></dataValidation>`).join('');
+  const tag = `<dataValidations count="${list.length}">${dv}</dataValidations>`;
+  // 置く場所は、sheetData などのあと・ignoredErrors などの前（Excel の決まった順番）
+  const m = xml.match(/<(hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|rowBreaks|colBreaks|customProperties|cellWatches|ignoredErrors|smartTags|drawing|legacyDrawing|picture|oleObjects|controls|webPublishItems|tableParts|extLst)[\s>/]/);
+  xml = m ? xml.slice(0, m.index) + tag + xml.slice(m.index) : xml.replace('</worksheet>', tag + '</worksheet>');
+  ent.content = new TextEncoder().encode(xml); ent.size = ent.content.length;
+  return XLSX.CFB.write(cfb, { fileType: 'zip', type: 'array' });
+}
 $('bk-tpl').addEventListener('click', () => {
   if (typeof XLSX === 'undefined') { toast('Excel の部品（xlsx.full.min.js）が読み込めていません。タイマーと同じ場所に置いてください。', 'ng'); return; }
   const head = ['選手名', 'よみがな', '学年', '性別', '所属道場', '組手クラス', '形クラス', '保護者の携帯番号', '戦歴'];
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([head, ['山田 太郎', 'やまだ たろう', '小学3年生', '男子', '空手道 桜道場', '（下のクラス一覧から）', '', '090-0000-0000', '○○市民大会 優勝']]);
-  ws['!cols'] = head.map((h, i) => ({ wch: [14, 16, 10, 6, 16, 18, 18, 16, 22][i] }));
+  const ws = XLSX.utils.aoa_to_sheet([head, ['山田 太郎（例・消してください）', 'やまだ たろう', '小学3年生', '男子', '空手道 桜道場', '（▼から選ぶ）', '', '090-0000-0000', '○○市民大会 優勝']]);
+  ws['!cols'] = head.map((h, i) => ({ wch: [24, 16, 14, 8, 16, 24, 24, 16, 22][i] }));
   XLSX.utils.book_append_sheet(wb, ws, '申込');
-  const cl = (D ? D.classes : []).map((c) => [EVENT[c.event], c.name]);
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['種目', 'クラス名（この名前のまま入れてください）']].concat(cl)), 'クラス一覧');
-  XLSX.writeFile(wb, '一括申込のひな形.xlsx');
+  // 選ぶための一覧（A 組手クラス、B 形クラス、C 性別、D 学年）
+  const cls = (D ? D.classes : []), ku = cls.filter((c) => c.event === 'kumite').map((c) => c.name), ka = cls.filter((c) => c.event === 'kata').map((c) => c.name);
+  const gs = ['男子', '女子', '混合'], gr = gradeChoices(), n = Math.max(ku.length, ka.length, gs.length, gr.length);
+  const aoa = [['組手クラス', '形クラス', '性別', '学年']];
+  for (let r = 0; r < n; r++) aoa.push([ku[r] || '', ka[r] || '', gs[r] || '', gr[r] || '']);
+  const ls = XLSX.utils.aoa_to_sheet(aoa); ls['!cols'] = [{ wch: 30 }, { wch: 30 }, { wch: 8 }, { wch: 16 }];
+  XLSX.utils.book_append_sheet(wb, ls, 'クラス一覧');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['記入のきまり'], [],
+    ['選ぶ欄', '学年・性別・組手クラス・形クラスは、欄を押すと出る ▼ から選んでください（この大会のクラスが入っています）'],
+    ['例の行', '2行目は記入の例です。消してから使ってください'],
+    ['性別', '「男子」「女子」「混合」のどれか'],
+    ['学年', '一覧から選びます。一覧にない書き方も入れられますが、確認が出ます。空欄でもかまいません'],
+    ['クラス', '組手か形のどちらか1つ以上。一覧にない名前は入れられません'],
+    ['携帯番号', '保護者の携帯（090・080・070）。無いと SMS を送れません。1つの番号で5名まで']]), '記入のきまり');
+  const L = "'クラス一覧'!", end = (k) => k + 1;
+  const dvs = [
+    { col: 'C', ref: `${L}$D$2:$D$${end(gr.length)}`, strict: false, title: '学年', prompt: '▼から選ぶか、空欄のままにします', error: '一覧にない書き方です。このまま入れますか？' },
+    { col: 'D', ref: `${L}$C$2:$C$4`, strict: true, title: '性別', prompt: '男子・女子・混合から選びます', error: '男子・女子・混合から選んでください' }];
+  if (ku.length) dvs.push({ col: 'F', ref: `${L}$A$2:$A$${end(ku.length)}`, strict: true, title: '組手クラス', prompt: 'この大会の組手クラスから選びます', error: 'この大会の組手クラスから選んでください' });
+  if (ka.length) dvs.push({ col: 'G', ref: `${L}$B$2:$B$${end(ka.length)}`, strict: true, title: '形クラス', prompt: 'この大会の形クラスから選びます', error: 'この大会の形クラスから選んでください' });
+  const tname = ((($('tsel').selectedOptions[0] || {}).textContent || '').split('（')[0]).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40);
+  const fname = '一括申込のひな形' + (tname ? '_' + tname : '') + '.xlsx';
+  try {
+    const out = addDropdowns(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), dvs);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = fname; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  } catch (e) {
+    console.error(e); XLSX.writeFile(wb, fname);   // 書き足しに失敗したときは、プルダウンなしで出す
+    toast('プルダウンを付けられなかったため、一覧だけのひな形を出しました。', 'warn');
+  }
 });
 function bkRead(file) {
   return new Promise((ok, ng) => {
@@ -1897,7 +1962,7 @@ function bkRender() {
   $('bk-body').innerHTML = r.rows.map((x) => {
     const [k, t] = RES[x.result] || ['', x.result];
     const msg = (x.errors || []).concat(x.warnings || []);
-    const info = x.result === 'error' ? '' : `${esc(x.grade || '')}・${esc(x.gender || '')}・${esc(x.affiliation || '')}${x.dojo_found ? '' : '<span class="sub">（登録のない道場名）</span>'}`;
+    const info = x.result === 'error' ? '' : `${[x.grade || '学年なし', x.gender, x.affiliation].filter(Boolean).map(esc).join('・')}${x.dojo_found ? '' : '<span class="sub">（登録のない道場名）</span>'}`;
     return `<tr><td>${esc(x.row)}</td><td class="player">${esc(x.name || '')}</td><td><span class="badge ${k}">${t}</span></td><td>${x.phone_last4 ? '末尾 ' + esc(x.phone_last4) : '<span class="badge warn">なし</span>'}</td><td>${info}${msg.map((m) => `<span class="sub" style="color:${(x.errors || []).includes(m) ? '#9a1020' : '#5c4300'}">${esc(m)}</span>`).join('')}</td></tr>`;
   }).join('');
   $('bk-go').disabled = ok === 0;
