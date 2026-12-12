@@ -6,7 +6,11 @@
 <meta name="robots" content="noindex" />
 <title>Karate Win｜大会設定</title>
 <!--
-  Karate Win 大会設定画面 admin-tournaments.html  v2.2 (2026-12-09)
+  Karate Win 大会設定画面 admin-tournaments.html  v2.4 (2026-12-11)
+  v2.4: 上の帯に「使い方」ボタン（主催者マニュアル https://www.karatewin.com/organizer を別タブで開く）。
+  v2.3 (2026-12-10)
+  v2.3: 利用申込フォームで機能を選ばなくなったため、利用申込の欄の「使いたい機能」は、以前の申込で選ばれていたときだけ表示する。
+  v2.2 (2026-12-09)
   v2.2: 事務局アカウントを招待メールで発行（Edge Function office-invite と kw_office_invite_v1.sql が必要）。
         利用申込・事務局アカウントの登録・大会事務局の各欄に「招待メールを送る」を追加。
         招待メール・パスワード再設定メールのリンクから来たときは「パスワードを決める」画面を出す。ログイン画面に「パスワードを忘れた方」を追加。
@@ -115,6 +119,7 @@
 <body>
 <header>
   <div class="brand">KARATE WIN</div><span class="tag">大会設定</span><div class="sp"></div>
+  <a class="btn ghost" href="https://www.karatewin.com/organizer" target="_blank" rel="noopener" style="text-decoration:none">使い方</a>
   <span id="who" class="muted" style="font-size:14px"></span>
   <button class="btn ghost" id="logout" style="display:none">ログアウト</button>
 </header>
@@ -2800,7 +2805,7 @@ function renderApps() {
       <table style="margin-bottom:10px"><tbody>
         <tr><th style="width:150px">主催団体</th><td>${esc(a.org_name)}（${esc(ORG_TYPE[a.org_type] || a.org_type)}）${a.org_contact ? `<br><span class="muted">公開の連絡先: ${esc(a.org_contact)}</span>` : ''}</td></tr>
         <tr><th>ご担当者</th><td>${esc(a.person_name)}　${esc(a.email)}　${esc(a.phone)}</td></tr>
-        <tr><th>大会</th><td>${esc(a.t_date || '開催日未定')}　${esc(a.t_venue || '')}${a.t_players ? '　選手 ' + esc(a.t_players) : ''}<br><span class="muted">使いたい機能: ${esc((a.features || []).map((f) => FEAT[f] || f).join('・') || 'なし')}</span></td></tr>
+        <tr><th>大会</th><td>${esc(a.t_date || '開催日未定')}　${esc(a.t_venue || '')}${a.t_players ? '　選手 ' + esc(a.t_players) : ''}${(a.features || []).length ? `<br><span class="muted">使いたい機能（以前のフォーム）: ${esc(a.features.map((f) => FEAT[f] || f).join('・'))}</span>` : ''}</td></tr>
         ${a.message ? `<tr><th>ご質問など</th><td style="white-space:pre-wrap">${esc(a.message)}</td></tr>` : ''}
       </tbody></table>
       <div class="grid" style="grid-template-columns:220px 1fr;gap:10px;align-items:start">
