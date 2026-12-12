@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.12 (2026-12-12): 上の帯に「申込管理」（admin-entries.html）のボタンを追加。
+<!-- admin-bracket.html v3.13 (2026-12-12): 一括申込の読み直しで上書きするようになった（kw_bulk_import_v5.sql）のに合わせ、「既存に追加」を「既存を更新」に、説明文を直した。
+     v3.12 (2026-12-12): 上の帯に「申込管理」（admin-entries.html）のボタンを追加。
      v3.11 (2026-12-12): 一括申込のひな形で、学年・性別・組手クラス・形クラスを、その大会の一覧からプルダウンで選べるようにした。
      v3.10 (2026-12-12): 道場の一括申込（Excel）で、性別「混合」、学年のまとめた書き方（小学1・2年 など）と空欄、半角の中点を受け付ける（kw_bulk_import_v2.sql が必要）。ひな形に例と「記入のきまり」を追加。
      v3.9 (2026-12-11): 戦歴の吹き出しは、押したときではなく、選手の行にマウスを重ねたときに出す（押すのは入れ替えのため）。シードの ★ は、行の外に専用の列を作って出す。
@@ -346,7 +347,7 @@
     <div id="p-prep">
       <div class="card" id="bk-card">
         <div class="card-h"><h3>道場の一括申込（Excel）を取り込む</h3>
-          <p>道場から届いた Excel を読み込みます。まず中身を確かめ、問題のない行だけを取り込みます。保護者の携帯番号は必ず入れてもらってください（番号の無い選手の保護者には SMS を送れません）。性別は「男子」「女子」「混合」、学年は「小学3年生」のほか「小学1・2年」のようにまとめた書き方や空欄でもかまいません（中点は「・」「･」どちらでも読みます）。</p></div>
+          <p>道場から届いた Excel を読み込みます。まず中身を確かめ、問題のない行だけを取り込みます。道場ごとのファイルを順に読むと追記され、すでに申込のある選手（氏名と所属道場が同じ）は新しい内容で上書きします（空欄の欄は前のまま。トーナメント表の編成が始まったクラスは変えません）。保護者の携帯番号は必ず入れてもらってください（番号の無い選手の保護者には SMS を送れません）。性別は「男子」「女子」「混合」、学年は「小学3年生」のほか「小学1・2年」のようにまとめた書き方や空欄でもかまいません（中点は「・」「･」どちらでも読みます）。</p></div>
         <div class="card-b">
           <div class="tools">
             <button class="btn btn-secondary" id="bk-tpl">ひな形をダウンロード</button>
@@ -602,7 +603,7 @@
       </div>
     </div>
   </div>
-  <div class="ver">編成画面 v3.12</div>
+  <div class="ver">編成画面 v3.13</div>
 </div>
 
 <div id="toast"></div>
@@ -1953,11 +1954,11 @@ function bkRead(file) {
   });
 }
 function bkRender() {
-  const r = BK.result, RES = { insert: ['ok', '新しく申込'], update: ['warn', '既存に追加'], error: ['ng', 'エラー'] };
+  const r = BK.result, RES = { insert: ['ok', '新しく申込'], update: ['warn', '既存を更新'], error: ['ng', 'エラー'] };
   $('bk-res').style.display = '';
   const ok = r.inserted + r.updated;
   $('bk-sum').innerHTML = [
-    [r.errors ? 'warn' : 'ok', `${BK.rows.length}行を確かめました。新しく申込 ${r.inserted}名、既存の申込に追加 ${r.updated}名、エラー ${r.errors}行。携帯番号のある選手 ${r.with_phone}名。`],
+    [r.errors ? 'warn' : 'ok', `${BK.rows.length}行を確かめました。新しく申込 ${r.inserted}名、既存の申込を更新 ${r.updated}名、エラー ${r.errors}行。携帯番号のある選手 ${r.with_phone}名。`],
     ...(r.errors ? [['ng', 'エラーの行は取り込みません。Excel を直して読み込み直すか、エラーの行を除いて取り込んでください。']] : [])
   ].map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('');
   $('bk-body').innerHTML = r.rows.map((x) => {
@@ -1987,7 +1988,7 @@ $('bk-go').addEventListener('click', async () => {
   const d = await call('kw_bulk_import', { p_tournament: T, p_rows: BK.rows, p_dry_run: false });
   if (!d) return;
   bkReset(); await load();
-  toast(`取り込みました（新しく申込 ${d.inserted}名、既存に追加 ${d.updated}名、エラー ${d.errors}行）`, d.errors ? 'warn' : 'ok');
+  toast(`取り込みました（新しく申込 ${d.inserted}名、既存を更新 ${d.updated}名、エラー ${d.errors}行）`, d.errors ? 'warn' : 'ok');
 });
 
 // ── 4 ゼッケン ──────────────────────────────
