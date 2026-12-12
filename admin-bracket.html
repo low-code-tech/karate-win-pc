@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.11 (2026-12-12): 一括申込のひな形で、学年・性別・組手クラス・形クラスを、その大会の一覧からプルダウンで選べるようにした。
+<!-- admin-bracket.html v3.12 (2026-12-12): 上の帯に「申込管理」（admin-entries.html）のボタンを追加。
+     v3.11 (2026-12-12): 一括申込のひな形で、学年・性別・組手クラス・形クラスを、その大会の一覧からプルダウンで選べるようにした。
      v3.10 (2026-12-12): 道場の一括申込（Excel）で、性別「混合」、学年のまとめた書き方（小学1・2年 など）と空欄、半角の中点を受け付ける（kw_bulk_import_v2.sql が必要）。ひな形に例と「記入のきまり」を追加。
      v3.9 (2026-12-11): 戦歴の吹き出しは、押したときではなく、選手の行にマウスを重ねたときに出す（押すのは入れ替えのため）。シードの ★ は、行の外に専用の列を作って出す。
      v3.8 (2026-12-11): 「3 配置と調整」の表で選手を押すと、戦歴（父兄の入力）を横に出す。シードは表の外に ★ と順位を付ける。
@@ -308,7 +309,7 @@
 <header>
   <div class="header-inner">
     <div class="brand-wrap"><div class="brand">KARATE WIN</div><div class="header-title">編成（トーナメント表）</div></div>
-    <div class="user-info" id="user-info" style="display:none"><a class="btn-logout" href="admin-tournaments.html" style="text-decoration:none">大会設定</a><a class="btn-logout" href="https://www.karatewin.com/organizer" target="_blank" rel="noopener" style="text-decoration:none">使い方</a><span id="user-email"></span><button class="btn-logout" id="btn-logout">ログアウト</button></div>
+    <div class="user-info" id="user-info" style="display:none"><a class="btn-logout" href="admin-entries.html" style="text-decoration:none">申込管理</a><a class="btn-logout" href="admin-tournaments.html" style="text-decoration:none">大会設定</a><a class="btn-logout" href="https://www.karatewin.com/organizer" target="_blank" rel="noopener" style="text-decoration:none">使い方</a><span id="user-email"></span><button class="btn-logout" id="btn-logout">ログアウト</button></div>
   </div>
 </header>
 
@@ -601,7 +602,7 @@
       </div>
     </div>
   </div>
-  <div class="ver">編成画面 v3.11</div>
+  <div class="ver">編成画面 v3.12</div>
 </div>
 
 <div id="toast"></div>
