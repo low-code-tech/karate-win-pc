@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜大会申込 運営者管理</title>
-<!-- admin-entries.html v2.1 (2026-11-24): 白地・大きい文字に変更。状態（申込済み／取消・除外）の絞り込みと表示を追加。身長・体重の列は一覧から外し、詳細とCSVに残した。 -->
+<!-- admin-entries.html v2.2 (2026-12-12): 上の帯に「大会設定」「編成」「使い方」のボタン。性別「混合」と、学年のまとめた書き方・学年なし（道場の一括申込で入る）を絞り込みと編集で扱う。
+     v2.1 (2026-11-24): 白地・大きい文字に変更。状態（申込済み／取消・除外）の絞り込みと表示を追加。身長・体重の列は一覧から外し、詳細とCSVに残した。 -->
 <style>
   :root{
     --bg:#f2f4f8; --bg2:#ffffff; --line:#d3d9e3; --line2:#7d8798;
@@ -21,7 +22,7 @@
   .brand-wrap{display:flex;align-items:center;gap:14px}
   .brand{font-size:19px;font-weight:900;letter-spacing:2px;color:#f3cf6b}
   .header-title{font-size:14px;font-weight:700;padding:3px 12px;border-radius:100px;background:#fff;color:var(--navy)}
-  .user-info{display:flex;align-items:center;gap:12px;font-size:14px;color:#d5dcea}
+  .user-info{display:flex;align-items:center;gap:12px;font-size:14px;color:#d5dcea;flex-wrap:wrap}
   .btn-logout{padding:8px 16px;border-radius:8px;background:transparent;border:2px solid #fff;color:#fff;font-size:14px;font-weight:800;cursor:pointer}
 
   .login-view{min-height:calc(100vh - 60px);display:flex;align-items:center;justify-content:center;padding:40px 24px}
@@ -80,6 +81,7 @@
   .badge{display:inline-block;padding:2px 10px;border-radius:100px;font-size:13px;font-weight:800;white-space:nowrap}
   .badge.male{background:#e6eeff;color:#0a3a8a;border:1px solid #7aa7e8}
   .badge.female{background:#ffe9ee;color:#a0143a;border:1px solid #e58aa0}
+  .badge.mixed{background:#ece8ff;color:#3a2a8a;border:1px solid #9a8ae0}
   .badge.ok{background:#dff3e6;color:#0f5a2e;border:1px solid #4caf73}
   .badge.off{background:#e6e9ef;color:#3f4960;border:1px solid #9aa3b5}
   .row-actions{display:flex;gap:6px;justify-content:flex-end}
@@ -123,6 +125,9 @@
       <span class="header-title">運営者管理</span>
     </div>
     <div class="user-info" id="user-info" style="display:none">
+      <a class="btn-logout" href="admin-tournaments.html" style="text-decoration:none">大会設定</a>
+      <a class="btn-logout" href="admin-bracket.html" style="text-decoration:none">編成</a>
+      <a class="btn-logout" href="https://www.karatewin.com/organizer" target="_blank" rel="noopener" style="text-decoration:none">使い方</a>
       <span id="user-email">-</span>
       <button class="btn-logout" id="btn-logout">ログアウト</button>
     </div>
@@ -202,7 +207,7 @@
         <label>♂♀ 性別</label>
         <select id="f-gender">
           <option value="">すべて</option>
-          <option>男子</option><option>女子</option>
+          <option>男子</option><option>女子</option><option>混合</option>
         </select>
       </div>
       <div class="filter-field">
@@ -434,12 +439,24 @@ async function loadEntries(){
     allEntries = data || [];
     console.log('[load] entries:', allEntries.length);
     buildTournamentFilter();
+    buildGradeFilter();
     applyFilters();
     updateStats();
   }catch(err){
     console.error('load error:', err);
     toast('読み込み失敗: ' + err.message, 'ng');
   }
+}
+
+// 学年の絞り込み: 決まった学年のあとに、申込にあるほかの書き方（小学1・2年生、空欄 など）も出す
+const BASE_GRADES = ['年少','年中','年長','小学1年生','小学2年生','小学3年生','小学4年生','小学5年生','小学6年生','中学1年生','中学2年生','中学3年生','高校1年生','高校2年生','高校3年生','一般'];
+function buildGradeFilter(){
+  const sel = $('f-grade'), cur = sel.value;
+  const extra = [...new Set(allEntries.map(e => e.grade || '').filter(g => g && !BASE_GRADES.includes(g)))].sort((a, b) => a.localeCompare(b, 'ja'));
+  const blank = allEntries.some(e => !e.grade);
+  sel.innerHTML = '<option value="">すべて</option>' + BASE_GRADES.concat(extra).map(g => `<option>${escapeHtml(g)}</option>`).join('')
+    + (blank ? '<option value="__none">（学年なし）</option>' : '');
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
 }
 
 // 大会フィルタのドロップダウン構築
@@ -464,7 +481,7 @@ function applyFilters(){
 
   filteredEntries = allEntries.filter(e => {
     if (t && e.tournament_name !== t) return false;
-    if (g && e.grade !== g) return false;
+    if (g === '__none' ? !!e.grade : (g && e.grade !== g)) return false;
     if (s && e.gender !== s) return false;
     if (st === 'applied' && !isApplied(e)) return false;
     if (st === 'off' && isApplied(e)) return false;
@@ -499,7 +516,7 @@ function renderTable(){
 
   tbody.innerHTML = filteredEntries.map((e, i) => {
     const historyCount = Array.isArray(e.history) ? e.history.length : 0;
-    const genderClass = e.gender === '男子' ? 'male' : 'female';
+    const genderClass = e.gender === '男子' ? 'male' : e.gender === '女子' ? 'female' : 'mixed';
     return `
       <tr class="${isApplied(e) ? '' : 'off'}">
         <td>${i+1}</td>
@@ -656,6 +673,7 @@ function renderEditForm(e){
       <div class="field">
         <label>学年</label>
         <select id="ed-grade">
+          <option value="" ${!e.grade ? 'selected' : ''}>（学年なし）</option>
           ${[...new Set(['年少','年中','年長','小学1年生','小学2年生','小学3年生','小学4年生','小学5年生','小学6年生',
              '中学1年生','中学2年生','中学3年生','高校1年生','高校2年生','高校3年生','一般', e.grade].filter(Boolean))].map(g =>
             `<option ${g === e.grade ? 'selected' : ''}>${g}</option>`
@@ -667,6 +685,7 @@ function renderEditForm(e){
         <select id="ed-gender">
           <option ${e.gender === '男子' ? 'selected' : ''}>男子</option>
           <option ${e.gender === '女子' ? 'selected' : ''}>女子</option>
+          <option ${e.gender === '混合' ? 'selected' : ''}>混合</option>
         </select>
       </div>
     </div>
