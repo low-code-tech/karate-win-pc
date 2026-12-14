@@ -4,7 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.16 (2026-12-12): 「6 進行表」に「決勝の時間」（部の最後／クラスが終わったらすぐ。kw_bracket_phase2_v7.sql）。「3 配置と調整」で、まだ配置していないクラスを開くと、自動で配置した案（シード入り）を出す。
+<!-- admin-bracket.html v3.18 (2026-12-14): ゼッケンの印刷を実際の大会のゼッケンの並びに（上段 種目・クラス・ゼッケン番号、中段 よみがな・氏名、下段 所属、最下段 大会名）。形と組手の両方に出る選手は、形のクラスを小さく添える。
+     v3.17 (2026-12-14): 「8 印刷」を追加（admin-bracket.html?step=print でも開く）。トーナメント表をまとめて A4 縦で印刷（1ページ1クラス／小さい表は縦に2段／すべて2段）、試合進行表の印刷、ゼッケン（A5 横・所属ごと・区切りページつき）の印刷。印刷の画面で「PDF に保存」を選ぶと PDF になる。
+     v3.16 (2026-12-12): 「6 進行表」に「決勝の時間」（部の最後／クラスが終わったらすぐ。kw_bracket_phase2_v7.sql）。「3 配置と調整」で、まだ配置していないクラスを開くと、自動で配置した案（シード入り）を出す。
      v3.15 (2026-12-12): 進行表で、形の決勝を、その部の形の試合が終わったらすぐ（組手のクラスとクラスのあいだ）に入れる。それまでは組手を含むすべての試合のあとだった。
      v3.14 (2026-12-12): 「7 結果と戦績」を追加。配置済みのクラスの試合結果から入賞者（優勝・準優勝・3位・5位＝ベスト8）の一覧を出し、Excel に書き出し、選手ごとの公式戦績として残す（父兄の書く戦歴とは別。kw_player_records_v1.sql が必要）。
      「2 分割とシード」に、前の大会の戦績からシードを入れる欄を追加。選手の吹き出しとシードの一覧に公式戦績を出す。
@@ -315,6 +317,45 @@
   body.printing-sc header,body.printing-sc .bar,body.printing-sc #notice,body.printing-sc .stats,body.printing-sc .steps,body.printing-sc .ver,
   body.printing-sc #p-sched .card:not(#sc-grid-card),body.printing-sc #sc-grid-card .noprint{display:none!important}
   @media print{ @page{size:A4 portrait;margin:8mm} body.printing-sc .tt-wrap{max-height:none;overflow:visible;border:0} body.printing-sc .tt-h{position:static;padding:3px 2px;font-size:14px} body.printing-sc .tt-it,body.printing-sc .tt-band{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+  /* 8 印刷 */
+  .pr-cls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+  .pr-cls label{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700}
+  .pr-cls input,.pr-opt input{width:20px;height:20px}
+  .pr-opt{display:flex;flex-wrap:wrap;gap:10px 22px;margin:8px 0}
+  .pr-opt label{display:flex;gap:8px;align-items:center;font-size:16px;font-weight:800}
+  .pr-sum{font-weight:800;margin:8px 0}
+  #print-area{display:none}
+  #pa-measure{position:absolute;left:-20000px;top:0;visibility:hidden}
+  .pa-pg{width:733px;height:1060px;overflow:hidden;background:#fff;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+  .pa-head{display:flex;justify-content:space-between;font-size:12px;color:#444;border-bottom:1px solid #999;padding-bottom:3px;flex:none}
+  .pa-slot{flex:1;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;min-height:0}
+  .pa-slot.half{flex:0 0 515px}
+  .pa-slot + .pa-slot.half{border-top:1px dashed #bbb;padding-top:8px}
+  .pa-sheet{width:max-content}
+  .pa-ttl{font-size:20px;font-weight:900;text-align:center;margin-bottom:8px}
+  .pa-ttl small{font-size:14px;font-weight:700;color:#444;margin-left:8px}
+  .pa-sheet .ln .lk{display:none}
+  .pa-sheet .ln.mate,.pa-sheet .ln.bad,.pa-sheet .ln.over{background:#fff}
+  .pa-bib{width:794px;height:559px;box-sizing:border-box;padding:30px 34px 26px;display:flex;flex-direction:column;background:#fff;color:#000;font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',sans-serif}
+  .pa-bib .bb-top{display:flex;align-items:center;gap:18px;border-bottom:3px solid #1d5fae;padding-bottom:10px}
+  .pa-bib .bb-ev{flex:none;width:96px;height:96px;border-radius:50%;background:#1d5fae;color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center}
+  .pa-bib .bb-ev.kata{background:#6a3fa0}
+  .pa-bib .bb-cl{flex:1;min-width:0;font-size:34px;font-weight:800;color:#1d5fae;line-height:1.2}
+  .pa-bib .bb-cl small{display:block;font-size:20px;color:#444;font-weight:700}
+  .pa-bib .bb-no{flex:none;font-size:96px;font-weight:900;color:#1d5fae;line-height:1}
+  .pa-bib .bb-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:0}
+  .pa-bib .bb-kn{font-size:30px;font-weight:700}
+  .pa-bib .bb-nm{font-size:92px;font-weight:900;line-height:1.1;white-space:nowrap}
+  .pa-bib .bb-af{font-size:40px;font-weight:800;color:#1d5fae;text-align:center;margin-bottom:12px}
+  .pa-bib .bb-tn{background:#1d5fae;color:#fff;font-size:26px;font-weight:800;text-align:center;padding:8px 12px;border-radius:4px;white-space:nowrap;overflow:hidden}
+  .pa-sep{width:794px;height:559px;box-sizing:border-box;padding:40px 50px;background:#fff;color:#000;border:6px solid #000;display:flex;flex-direction:column;justify-content:center;gap:16px}
+  .pa-sep .h{font-size:22px;font-weight:800}.pa-sep .a{font-size:52px;font-weight:900}.pa-sep .n{font-size:26px;font-weight:800}.pa-sep .r{font-size:18px;color:#333}
+  @media print{
+    body.printing-pa > *:not(#print-area){display:none!important}
+    body.printing-pa #print-area{display:block!important}
+    body.printing-pa #print-area > div{break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body.printing-pa #print-area > div:last-child{break-after:auto;page-break-after:auto}
+  }
   .ver{text-align:center;color:var(--txt3);font-size:13px;padding:8px 0 30px}
   .empty{padding:28px;text-align:center;color:var(--txt3);font-size:16px}
 </style>
@@ -355,6 +396,7 @@
       <button class="step" data-step="court">5 コート</button>
       <button class="step" data-step="sched">6 進行表</button>
       <button class="step" data-step="result">7 結果と戦績</button>
+      <button class="step" data-step="print">8 印刷</button>
     </div>
 
     <!-- ═══ 1 準備 ═══ -->
@@ -631,6 +673,56 @@
       </div>
     </div>
 
+    <!-- ═══ 8 印刷 ═══ -->
+    <div id="p-print" style="display:none">
+      <div class="card">
+        <div class="card-h"><h3>トーナメント表をまとめて印刷（A4 縦）</h3>
+          <p>配置を保存したクラスのトーナメント表を、まとめて印刷します。印刷の画面で送信先を「<b>PDF に保存</b>」にすると PDF になります（余白は「なし」か「デフォルト」、倍率は「100」、「背景のグラフィック」にチェック）。</p></div>
+        <div class="card-b">
+          <div class="pr-opt"><b style="font-size:16px">並べ方</b>
+            <label><input type="radio" name="pr-lay" value="auto" checked /> 小さい表は縦に2段にまとめる</label>
+            <label><input type="radio" name="pr-lay" value="one" /> 1ページに1クラス</label>
+            <label><input type="radio" name="pr-lay" value="two" /> すべて2段（1ページに2クラス）</label>
+          </div>
+          <div class="pr-opt">
+            <label><input type="checkbox" id="pr-compact" checked /> 空き行を詰める（速報ページと同じ見た目）</label>
+            <label><input type="checkbox" id="pr-bib" checked /> ゼッケンを入れる</label>
+          </div>
+          <div class="tools">
+            <div class="filter-field"><label for="pr-ev">種目</label><select id="pr-ev"><option value="">すべて</option><option value="kata">形</option><option value="kumite">組手</option></select></div>
+            <button class="btn btn-secondary" id="pr-all">すべて選ぶ</button>
+            <button class="btn btn-secondary" id="pr-none">すべて外す</button>
+            <span class="sp"></span>
+            <button class="btn btn-primary" id="pr-go">トーナメント表を印刷</button>
+          </div>
+          <div class="pr-cls" id="pr-cls"></div>
+          <p class="pr-sum" id="pr-sum"></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>試合進行表を印刷（A4 縦）</h3>
+          <p>「6 進行表」で保存した進行表を、A4 縦の1枚で印刷します。押すと「6 進行表」に移って印刷の画面が開きます。</p></div>
+        <div class="card-b"><div class="tools"><button class="btn btn-primary" id="pr-sc">試合進行表を印刷</button></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>ゼッケンを印刷（A5 横・1人1枚）</h3>
+          <p>ゼッケン番号・氏名・所属と、小さく大会名を入れます。所属ごとにまとめ、所属の始めに区切りのページ（所属名・枚数・番号）を入れられるので、印刷会社から所属先へそのまま送れます。ゼッケンは「4 ゼッケン」で振ってから、固定して印刷してください。</p></div>
+        <div class="card-b">
+          <div class="pr-opt">
+            <label><input type="checkbox" id="pb-sep" checked /> 所属ごとに区切りのページを入れる</label>
+            <label><input type="checkbox" id="pb-kana" checked /> よみがなを入れる</label>
+          </div>
+          <div class="tools">
+            <div class="filter-field"><label for="pb-aff">所属</label><select id="pb-aff"></select></div>
+            <span class="sp"></span>
+            <button class="btn btn-primary" id="pb-go">ゼッケンを印刷</button>
+          </div>
+          <div id="pb-warn"></div>
+          <div class="scroll" style="max-height:360px;margin-top:10px"><table><thead><tr><th>所属</th><th style="width:90px">枚数</th><th>ゼッケン</th><th style="width:150px"></th></tr></thead><tbody id="pb-body"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══ 7 結果と戦績 ═══ -->
     <div id="p-result" style="display:none">
       <div class="card">
@@ -648,7 +740,7 @@
       </div>
     </div>
   </div>
-  <div class="ver">編成画面 v3.16</div>
+  <div class="ver">編成画面 v3.18</div>
 </div>
 
 <div id="toast"></div>
@@ -1267,7 +1359,7 @@ const MSG = {
   too_many_courts: 'コートは32面までです。',
   not_placed: '配置を保存していないクラスがあります。「読み込み直す」を押してください。'
 };
-let sb = null, currentUser = null, T = '', D = null, step = 'prep', selClass = '', busy = false;
+let sb = null, currentUser = null, T = '', D = null, step = (['prep', 'seed', 'place', 'bib', 'court', 'sched', 'result', 'print'].includes(new URLSearchParams(location.search).get('step')) ? new URLSearchParams(location.search).get('step') : 'prep'), selClass = '', busy = false;
 let REC = null, SR = null, RS = null;   // 公式戦績・戦績からのシード・7 結果と戦績
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1353,7 +1445,7 @@ async function loadTournaments() {
   else $('notice').innerHTML = '';
   if (list.some((t) => t.id === keep)) { $('tsel').value = keep; T = keep; await load(); }
 }
-$('tsel').addEventListener('change', async () => { if (!leaveOk()) { $('tsel').value = T; return; } bkReset(); PL = null; LV = null; SM = null; BIB = null; CT = null; SC = null; renderSms(); $('sm-prog').textContent = ''; $('my-info').textContent = ''; $('my-sample').style.display = 'none'; T = $('tsel').value; selClass = ''; D = null; await load(); });
+$('tsel').addEventListener('change', async () => { if (!leaveOk()) { $('tsel').value = T; return; } bkReset(); PR.pick = null; PL = null; LV = null; SM = null; BIB = null; CT = null; SC = null; renderSms(); $('sm-prog').textContent = ''; $('my-info').textContent = ''; $('my-sample').style.display = 'none'; T = $('tsel').value; selClass = ''; D = null; await load(); });
 $('reload').addEventListener('click', async () => { if (!T || !leaveOk()) return; const c = PL && PL.cls; PL = null; LV = null; BIB = null; CT = null; SC = null; await load(); if (c && step === 'place') await openClass(c); toast('読み込み直しました', 'ok'); });
 
 async function load() {
@@ -1385,9 +1477,11 @@ function render() {
   $('p-court').style.display = step === 'court' ? '' : 'none';
   $('p-sched').style.display = step === 'sched' ? '' : 'none';
   $('p-result').style.display = step === 'result' ? '' : 'none';
+  $('p-print').style.display = step === 'print' ? '' : 'none';
   if (step === 'prep') { renderPlayers(); renderDojos(); renderAssign(); }
   else if (step === 'seed') { renderConfig(); renderClasses(); renderSeeds(); renderSeedSrc(); }
   else if (step === 'result') { if (RS) renderResult(); else loadResult(); }
+  else if (step === 'print') { renderPrint(); if (!BIB) loadBib(false).then(() => { if (step === 'print') renderPrint(); }); }
   else if (step === 'bib') { if (BIB) renderBib(); else loadBib(true); }
   else if (step === 'court') { if (CT) renderCourt(); else loadCourt(); }
   else if (step === 'sched') { if (CT) renderSched(); else loadCourt(); }
@@ -2950,6 +3044,147 @@ $('rs-xlsx').addEventListener('click', () => {
   });
   XLSX.writeFile(wb, `入賞者一覧_${tn.replace(/[\\/:*?"<>|]/g, '')}.xlsx`);
 });
+
+// ══════════════════════════════════════════════
+//  8 印刷（トーナメント表まとめて・試合進行表・ゼッケン）
+//   印刷する内容を #print-area に作り、body に printing-pa を付けて印刷する（ほかは印刷しない）
+// ══════════════════════════════════════════════
+const PR = { pick: null };
+const tourName = () => { const o = $('tsel').selectedOptions[0]; return (o ? o.textContent.split('｜')[0].replace(/（[^（）]*）$/, '') : '').trim(); };
+const prClasses = () => D.classes.filter((c) => c.count > 0 && c.state !== 'draft');
+function renderPrint() {
+  if (!D) return;
+  const cls = prClasses(), ev = $('pr-ev').value;
+  if (!PR.pick) PR.pick = new Set(cls.map((c) => c.id));
+  const shown = cls.filter((c) => !ev || c.event === ev);
+  $('pr-cls').innerHTML = shown.length ? shown.map((c) => `<label><input type="checkbox" data-pr="${esc(c.id)}" ${PR.pick.has(c.id) ? 'checked' : ''} /><span class="badge ${c.event}">${EVENT[c.event]}</span>${esc(c.name)}<small style="color:var(--txt3)">${c.count}名</small></label>`).join('')
+    : '<p class="empty" style="grid-column:1/-1">配置を保存したクラスがありません。「3 配置と調整」で保存してください。</p>';
+  const n = shown.filter((c) => PR.pick.has(c.id)).length;
+  const draft = D.classes.filter((c) => c.count > 0 && c.state === 'draft');
+  $('pr-sum').textContent = `${n}クラスを印刷します。` + (draft.length ? `（配置を保存していない ${draft.length}クラスは出ません: ${draft.slice(0, 5).map((c) => EVENT[c.event] + ' ' + c.name).join('、')}${draft.length > 5 ? ' ほか' : ''}）` : '');
+  $('pr-go').disabled = !n;
+  renderBibPrint();
+}
+$('pr-cls').addEventListener('change', (e) => { const id = e.target.dataset.pr; if (!id) return; e.target.checked ? PR.pick.add(id) : PR.pick.delete(id); renderPrint(); });
+$('pr-ev').addEventListener('change', renderPrint);
+$('pr-all').addEventListener('click', () => { const ev = $('pr-ev').value; prClasses().filter((c) => !ev || c.event === ev).forEach((c) => PR.pick.add(c.id)); renderPrint(); });
+$('pr-none').addEventListener('click', () => { const ev = $('pr-ev').value; prClasses().filter((c) => !ev || c.event === ev).forEach((c) => PR.pick.delete(c.id)); renderPrint(); });
+
+// 印刷の始めと終わり。size は @page の大きさ（'A4 portrait' / 'A5 landscape'）
+function printArea(html, size, margin) {
+  let st = $('pa-page'); if (!st) { st = document.createElement('style'); st.id = 'pa-page'; document.head.appendChild(st); }
+  st.textContent = `@media print{@page{size:${size};margin:${margin}}}`;
+  $('print-area').innerHTML = html;
+  document.body.classList.add('printing-pa');
+  setTimeout(() => window.print(), 150);
+}
+window.addEventListener('afterprint', () => {
+  if (!document.body.classList.contains('printing-pa')) return;
+  document.body.classList.remove('printing-pa'); $('print-area').innerHTML = '';
+  const st = $('pa-page'); if (st) st.textContent = '';
+});
+
+// ── トーナメント表をまとめて ──
+const PAGE_W = 733, PAGE_H = 1060, HEAD_H = 26, HALF_H = 515;
+$('pr-go').addEventListener('click', async () => {
+  const ev = $('pr-ev').value, cls = prClasses().filter((c) => (!ev || c.event === ev) && PR.pick.has(c.id));
+  if (!cls.length) return;
+  const lay = document.querySelector('input[name="pr-lay"]:checked').value, compact = $('pr-compact').checked, withBib = $('pr-bib').checked;
+  if (withBib && !BIB) await loadBib(false);
+  $('pr-go').disabled = true; const label = $('pr-go').textContent; $('pr-go').textContent = '表を作っています…';
+  const ms = $('pa-measure'), sheets = [];
+  try {
+    for (const c of cls) {
+      const { data: d } = await sb.rpc('kw_bracket_get', { p_class: c.id });
+      if (!d || !d.ok || !d.bracket || !d.slots || !d.slots.length) continue;
+      const B = d.bracket.block_count, R = d.bracket.rows;
+      let slots = new Map(d.slots.map((x) => [KB.key(x.b, x.p), x.e])), L = KB.layout(B, R);
+      if (compact) { const C = KV.compact(L, slots); L = C.L; slots = C.slots; }
+      const info = new Map(D.rows.filter((r) => r.bracket_class_id === c.id).map((r) => [r.event_id, { id: r.event_id, dojo: r.dojo_key || '', seed: r.seed, row: r, name: r.player_name, kana: r.player_kana, aff: r.affiliation }]));
+      const body = KV.sheetHtml({ B, R: L.R, L, slots, info, edit: false, bibOf: withBib ? sheetBibOf(c) : null });
+      const html = `<div class="pa-sheet"><div class="pa-ttl">${EVENT[c.event]}　${esc(c.name)}<small>${info.size}名</small></div><div class="sheet">${body}</div></div>`;
+      ms.innerHTML = html; const el = ms.firstElementChild;
+      sheets.push({ html, w: el.scrollWidth, h: el.scrollHeight });
+    }
+  } catch (e) { console.error(e); toast('トーナメント表を読めませんでした。', 'ng'); }
+  ms.innerHTML = ''; $('pr-go').disabled = false; $('pr-go').textContent = label;
+  if (!sheets.length) { toast('印刷できるトーナメント表がありません。', 'ng'); return; }
+  const fit = (x, H) => Math.min(1, PAGE_W / x.w, H / x.h);
+  const slot = (x, H, half) => { const k = fit(x, H); return `<div class="pa-slot${half ? ' half' : ''}"><div style="width:${Math.floor(x.w * k)}px;height:${Math.floor(x.h * k)}px"><div style="transform:scale(${k});transform-origin:0 0;width:${x.w}px">${x.html}</div></div></div>`; };
+  // 2段にしてよい表: 半分の高さに入れても、縮みすぎない（字が読める）もの
+  const small = (x) => lay === 'two' || (lay === 'auto' && fit(x, HALF_H - 10) >= Math.min(0.8, fit(x, PAGE_H - HEAD_H) * 0.999));
+  const pages = []; let i = 0;
+  while (i < sheets.length) {
+    const a = sheets[i], b = sheets[i + 1];
+    if (lay !== 'one' && small(a) && b && small(b)) { pages.push(slot(a, HALF_H - 10, true) + slot(b, HALF_H - 10, true)); i += 2; }
+    else { pages.push(slot(a, PAGE_H - HEAD_H - 10, false)); i += 1; }
+  }
+  const tn = tourName();
+  printArea(pages.map((p, k) => `<div class="pa-pg"><div class="pa-head"><span>${esc(tn)}</span><span>${k + 1} / ${pages.length}</span></div>${p}</div>`).join(''), 'A4 portrait', '8mm');
+  toast(`${sheets.length}クラスを ${pages.length}ページにしました。印刷の画面で「PDF に保存」を選んでください。`, 'ok');
+});
+
+// ── 試合進行表 ──
+$('pr-sc').addEventListener('click', async () => {
+  document.querySelector('.step[data-step="sched"]').click();
+  if (step !== 'sched') return;
+  for (let k = 0; k < 60 && !(CT && SC && document.querySelector('#sc-grid .tt-h')); k++) await new Promise((r) => setTimeout(r, 100));
+  if (!document.querySelector('#sc-grid .tt-h')) { toast('進行表を作れませんでした。「5 コート」でコートと割当を保存してください。', 'ng'); return; }
+  $('sc-print').click();
+});
+
+// ── ゼッケン（A5 横） ──
+const affKey = (r) => (r.dojo_key || nkey(r.affiliation || '')) || '（所属なし）';
+function bibPeople() {
+  if (!BIB) return { groups: [], none: 0 };
+  const seen = new Map(); let none = 0;
+  D.rows.forEach((r) => {
+    if (seen.has(r.entry_id)) return;
+    const x = BIB.rows.get(r.entry_id); if (!x || !x.bib) { none += 1; seen.set(r.entry_id, null); return; }
+    const evs = D.rows.filter((q) => q.entry_id === r.entry_id).map((q) => ({ ev: (D.cmap.get(q.bracket_class_id) || {}).event, cls: className(q.bracket_class_id) }));
+    const ku = evs.find((q) => q.ev === 'kumite'), ka = evs.find((q) => q.ev === 'kata');
+    seen.set(r.entry_id, { bib: x.bib, name: r.player_name, kana: r.player_kana || '', aff: r.affiliation || '', key: affKey(r), main: ku || ka, sub: ku && ka ? ka : null });
+  });
+  const m = new Map();
+  [...seen.values()].filter(Boolean).forEach((p) => { if (!m.has(p.key)) m.set(p.key, { key: p.key, aff: p.aff, list: [] }); m.get(p.key).list.push(p); });
+  const groups = [...m.values()].sort((a, b) => String(a.aff).localeCompare(String(b.aff), 'ja'));
+  groups.forEach((g) => g.list.sort((a, b) => KS.bibKey(a.bib) - KS.bibKey(b.bib) || String(a.kana).localeCompare(String(b.kana), 'ja')));
+  return { groups, none };
+}
+function renderBibPrint() {
+  if (!BIB) { $('pb-body').innerHTML = '<tr><td colspan="4" class="empty">ゼッケンを読み込んでいます…</td></tr>'; return; }
+  const { groups, none } = bibPeople(), cur = $('pb-aff').value;
+  $('pb-aff').innerHTML = `<option value="">すべての所属（${groups.reduce((n, g) => n + g.list.length, 0)}枚）</option>` + groups.map((g) => `<option value="${esc(g.key)}">${esc(g.aff || '（所属なし）')}（${g.list.length}枚）</option>`).join('');
+  if (groups.some((g) => g.key === cur)) $('pb-aff').value = cur;
+  const ws = [];
+  if (!BIB.locked_at) ws.push(['warn', 'ゼッケンはまだ固定していません。印刷の前に「4 ゼッケン」で固定してください（固定しないと、振り直したときに番号が変わります）。']);
+  if (none) ws.push(['warn', `ゼッケンの無い選手が ${none}名います（配置を保存していないクラスだけに出る選手など）。この選手のゼッケンは印刷されません。`]);
+  $('pb-warn').innerHTML = ws.length ? '<div class="warns" style="margin-top:8px">' + ws.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('') + '</div>' : '';
+  $('pb-body').innerHTML = groups.length ? groups.map((g) => `<tr><td><b>${esc(g.aff || '（所属なし）')}</b></td><td>${g.list.length}枚</td><td style="font-size:14px">${esc(g.list.map((p) => p.bib).join('、'))}</td>
+    <td><button class="btn btn-secondary" data-pbaff="${esc(g.key)}" style="padding:6px 12px">この所属だけ印刷</button></td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty">ゼッケンを振った選手がいません。「4 ゼッケン」で振ってください。</td></tr>';
+  $('pb-go').disabled = !groups.length;
+}
+function printBibs(key) {
+  const { groups } = bibPeople(), gs = groups.filter((g) => !key || g.key === key);
+  if (!gs.length) return;
+  const tn = tourName(), sep = $('pb-sep').checked, kana = $('pb-kana').checked;
+  const pages = [];
+  gs.forEach((g) => {
+    if (sep) pages.push(`<div class="pa-sep"><div class="h">${esc(tn)}　ゼッケン</div><div class="a">${esc(g.aff || '（所属なし）')} 様</div><div class="n">${g.list.length}枚</div><div class="r">ゼッケン番号: ${esc(g.list.map((p) => p.bib).join('、'))}</div></div>`);
+    // 上段: 種目・クラス・ゼッケン番号 ／ 中段: よみがな・氏名 ／ 下段: 所属 ／ 最下段: 大会名（実際の大会のゼッケンに合わせた）
+    g.list.forEach((p) => { const m = p.main || {}; pages.push(`<div class="pa-bib">
+      <div class="bb-top"><div class="bb-ev ${m.ev === 'kata' ? 'kata' : ''}">${EVENT[m.ev] || ''}</div><div class="bb-cl">${esc(m.cls || '')}${p.sub ? `<small>${EVENT[p.sub.ev]} ${esc(p.sub.cls)}</small>` : ''}</div><div class="bb-no">${esc(p.bib)}</div></div>
+      <div class="bb-mid">${kana && p.kana ? `<div class="bb-kn">${esc(p.kana)}</div>` : ''}<div class="bb-nm" style="${p.name.length > 6 ? 'font-size:' + Math.max(48, Math.floor(560 / p.name.length)) + 'px' : ''}">${esc(p.name)}</div></div>
+      <div class="bb-af">${esc(p.aff)}</div><div class="bb-tn">${esc(tn)}</div></div>`); });
+  });
+  printArea(pages.join(''), 'A5 landscape', '0');
+  toast(`${gs.reduce((n, g) => n + g.list.length, 0)}枚（${gs.length}所属）を印刷します。印刷の画面で用紙を A5・横にして「PDF に保存」を選んでください。`, 'ok');
+}
+$('pb-go').addEventListener('click', () => printBibs($('pb-aff').value));
+$('pb-body').addEventListener('click', (e) => { const b = e.target.closest('[data-pbaff]'); if (b) printBibs(b.dataset.pbaff); });
 </script>
+<div id="print-area"></div>
+<div id="pa-measure"></div>
 </body>
 </html>
