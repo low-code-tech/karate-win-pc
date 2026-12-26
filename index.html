@@ -2257,6 +2257,9 @@ html,body{
        操作
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+       <button id="imp-btn-server" onclick="kwServerImport()" style="background:#0f6f8f;color:#fff;border:none;padding:8px 16px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;" title="編成画面（トーナメント表・コート・ゼッケン）の選手を、サーバーから読み込みます。ネット接続と、大会事務局か運営のログインがいります。">
+        ☁ サーバーから選手を読み込む
+       </button>
        <button disabled="" id="imp-btn-save" onclick="impSaveData()" style="background:#4a80c8;color:#fff;border:none;padding:8px 16px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;opacity:.4;">
         💾 localStorageに保存
        </button>
@@ -4713,6 +4716,68 @@ function impSaveData(){
     if(_impEventInfo.tournament)impLog('ok',`大会: ${_impEventInfo.tournament}`);
   }catch(e){impLog('err','保存失敗: '+e.message);}
 }
+// ══ v1.29 サーバー（編成画面）から選手を読み込む ══
+//   データベースの関数 kw_timer_tournaments / kw_timer_players（kw_timer_v1.sql）を使う。中身は Excel の Sensyu_List と同じ。
+//   保護者の携帯番号は受け取らない。読み込んだあとは Excel と同じく「💾 保存」で端末に保存する。
+function kwPickTournament(list){
+  return new Promise(function(resolve){
+    var ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+    var opts=list.map(function(t,i){return '<option value="'+i+'">'+kwEscHtml((t.date||'')+'　'+t.name+'（選手 '+(t.players||0)+'名）')+'</option>';}).join('');
+    ov.innerHTML='<div style="background:#0d1422;border:1px solid #2a4060;border-radius:10px;padding:20px 22px;width:min(560px,100%);color:#c8d8f0;font-family:inherit;">'
+      +'<div style="font-size:16px;font-weight:700;margin-bottom:10px;">読み込む大会を選んでください</div>'
+      +'<select id="kw-srv-t" style="width:100%;height:42px;font-size:15px;background:#05080f;color:#e8f0ff;border:1px solid #2a4060;border-radius:6px;padding:0 8px;">'+opts+'</select>'
+      +'<div style="font-size:12px;color:#7a90b0;margin-top:8px;">編成画面のトーナメント表・コート・ゼッケンの内容が入ります。今の端末の選手データは、「💾 保存」を押すまで変わりません。</div>'
+      +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">'
+      +'<button id="kw-srv-cancel" style="background:transparent;border:1px solid #3a5070;color:#a0b4d0;padding:9px 18px;border-radius:6px;font-weight:700;cursor:pointer;font-family:inherit;">やめる</button>'
+      +'<button id="kw-srv-ok" style="background:#0f6f8f;border:none;color:#fff;padding:9px 18px;border-radius:6px;font-weight:700;cursor:pointer;font-family:inherit;">読み込む</button></div></div>';
+    document.body.appendChild(ov);
+    var done=function(v){ try{document.body.removeChild(ov);}catch(e){} resolve(v); };
+    ov.querySelector('#kw-srv-cancel').onclick=function(){done(null);};
+    ov.querySelector('#kw-srv-ok').onclick=function(){done(list[Number(ov.querySelector('#kw-srv-t').value)]||null);};
+  });
+}
+async function kwServerImport(){
+  var btn=document.getElementById('imp-btn-server');
+  if(!navigator.onLine){impLog('err','ネットにつながっていません。会場でネットが使えないときは、Excel の選手データを取り込んでください');return;}
+  var sb=null;
+  try{
+    var f=window.kwSbClient||window.KW_SB; if(typeof f!=='function') throw new Error('サーバー接続が初期化されていません');
+    sb=f();
+    var s=(await sb.auth.getSession()).data.session;
+    if(!s){ var ok=await window.kwEnsureVideoUploadLogin(); if(!ok){impLog('warn','ログインしていないため読み込めません（大会事務局か運営のアカウントでログインしてください）');return;} }
+  }catch(e){impLog('err','サーバーに接続できません: '+String(e&&e.message||e).slice(0,80));return;}
+  if(btn){btn.disabled=true;btn.style.opacity='.5';}
+  try{
+    impLog('ok','大会の一覧を読み込み中…');
+    var r1=await sb.rpc('kw_timer_tournaments');
+    if(r1.error||!r1.data||!r1.data.ok){impLog('err','大会の一覧を読めませんでした'+(r1.error?'（'+String(r1.error.message).slice(0,80)+'）':'')+'。サーバーに kw_timer_v1.sql が入っているか確かめてください');return;}
+    var list=r1.data.tournaments||[];
+    if(!list.length){impLog('warn','このアカウントで読める大会がありません（大会事務局か運営のアカウントでログインしてください）');return;}
+    var t=list.length===1?list[0]:await kwPickTournament(list);
+    if(!t){impLog('warn','読み込みをやめました');return;}
+    impLog('ok','「'+t.name+'」の選手を読み込み中…');
+    var r2=await sb.rpc('kw_timer_players',{p_tournament:t.id});
+    if(r2.error||!r2.data||!r2.data.ok){impLog('err','選手を読めませんでした'+(r2.data&&r2.data.code==='forbidden'?'（この大会を見る権限がありません）':''));return;}
+    var d=r2.data, ev=d.event||{};
+    _impPlayers=(d.players||[]).map(function(p,i){return {
+      id:i+1,no:i+1,name:p.name||'',yomi:p.yomi||'',bib:p.bib||'',club:p.club||'',cls:p.cls||'',court:String(p.court||''),
+      kata:kwNormEvent(p.kata||''),gender:p.gender||'',grade:p.grade||'',record:p.record||'',phone:'',phoneKind:'',
+      tournament:p.tournament||ev.tournament||'',tournamentId:String(p.tournamentId||ev.tournamentId||''),place:p.place||ev.place||'',date:p.date||ev.date||''};}).filter(function(p){return p.name;});
+    _impEventInfo={tournament:ev.tournament||'',tournamentId:String(ev.tournamentId||''),date:ev.date||'',place:ev.place||''};
+    _impImportedAt=new Date().toISOString();
+    var sm=d.summary||{};
+    impLog('ok','サーバーから '+_impPlayers.length+'件 読み込み完了（選手 '+(sm.players||0)+'名・表に入っている '+(sm.placed||0)+'件）');
+    if((sm.events||0)>(sm.placed||0)) impLog('warn','トーナメント表にまだ入っていない種目の行が '+((sm.events||0)-(sm.placed||0))+'件あります（コートは空欄）');
+    if(sm.no_court) impLog('warn','コートが割り当てられていないブロックの選手が '+sm.no_court+'件あります');
+    impLog('warn','準決勝・決勝は別のブロックの選手と当たります。選手選択でコートの絞り込みを外し、クラスで選んでください');
+    impLog('ok','内容を確かめて「💾 localStorageに保存」を押してください');
+    impUpdateSummary();impUpdateFilters();impRenderTable();
+    document.getElementById('imp-section-table').style.display='';
+    var sv=document.getElementById('imp-btn-save');sv.disabled=false;sv.style.opacity='1';
+  }catch(e){impLog('err','読み込みに失敗しました: '+String(e&&e.message||e).slice(0,80));}
+  finally{ if(btn){btn.disabled=false;btn.style.opacity='1';} }
+}
 function impLoadExisting(){
   const raw=localStorage.getItem('karate_players');
   if(!raw){impLog('warn','保存済みデータがありません');return;}
@@ -5308,7 +5373,7 @@ function toast(msg,cls){
     fitPlayerName();
   }
   fit169();
-  window.KW_VER='1.28f';   // v1.28f (2026-11-17): 選手選択を開き直したときにクラス選択が消える不具合を修正（コート選択を維持、クラス行の形式違いを引き継ぎ、一覧を即表示）。次のクラスを選ぶまで現在のクラスを表示し続ける / v1.28e (2026-11-12): タイトル横のバージョン表記を白文字のバッジ表示にして視認性を改善 / v1.28d (2026-11-12): 選手選択でクラスを切り替えたとき、上段クラス表記の「形」バッジが前の試合のまま残る不具合を修正（クラス・種目の選択に合わせて即時更新） / v1.28c (2026-11-11): 判定ポップアップ（旗・主審・青/赤の票数）も左右反転と連動して赤青の位置を入れ替えるように / v1.28b (2026-11-11): 選手選択のクラス一覧で、形と組手が混在するクラスを「クラス名（形N名）」「クラス名（組手N名）」の2行に分けて表示。選ぶとその種目で一覧を絞り込み、種目欄にも反映 / v1.28 (2026-11-11): 選手選択画面でコートを選ぶと、そのコートに選手がいるクラスだけがクラス一覧に出るように（各クラスの人数も併記）。選択中のクラスがそのコートに無い場合はクラスをクリアして案内。絞り込み表示に「コート N：」を追加 / v1.27 (2026-11-10): 時間切れ(0.0)でタイマー直下に「▶ 試合再開」ボタンを表示。押すとロックが解除され、得点・ペナルティ・±1秒を試合中と同様に操作できる（一時停止扱い、再度 0.0 で終了ブザー）。終了後に得点を押したときの確認ダイアログを「試合再開」「キャンセル」の2ボタンに変更（勝敗確定後は従来どおり「勝利取消」案内） / v1.26 (2026-11-10): 選手選択画面で、同じクラス名に形と組手の選手が混在していると一覧が混在表示され、「種目」欄で形／組手を選んでも絞り込まれなかったのを修正。混在クラスは多数派の種目を自動選択して案内を表示、種目欄の切替で一覧を絞り直す（種目列が空欄の選手は残す） / v1.25 (2026-10-31): 試合結果の速報送信 — 勝敗が確定するたび（勝ちボタン・時間切れ・強制終了）に kw_live_results へ即時送信（オフライン・未ログイン時は端末に送信待ちとして保持し、オンライン復帰・ログイン後に自動送信）。勝利取消で取り消し。設定画面に ON/OFF・ログイン・送信待ち件数。観戦アプリ v59 の「速報」画面に大会・クラスごとにリアルタイム表示 / v1.24 (2026-10-31): 種目（形／組手）の判定を画面に表示・手動切替を追加（選手選択画面の「種目」欄、トップバーの「形」バッジ、取込時の種目集計）。テンプレート列名を「種目（形／組手）」に。形の判定勝ちは判定ポップアップの旗本数（副審4＋主審1）を記録し、操作画面・モニターの勝利表示に「赤◯本 青◯本」、試合結果の得点欄・動画メタの得点に旗本数を入れる / v1.23 (2026-10-28): 選手テンプレートに「保護者携帯」列を追加。取り込み時に携帯／固定電話／誤りを確認し、携帯は番号・固定電話は印だけを出場選手と一緒にサーバーへ送る（観戦アプリの本人確認用。端末・名簿出力には残さない） / v1.22 (2026-10-21): 選手テンプレート・名簿出力の列を変更（身長・体重を削除、戦歴（ベスト８以上）を追加）。記入例を京都市武道館・河原町道場／京都北道場・コート1／2に。名簿出力で学年が空になっていたのを修正。取り込み時に戦歴を読み、端末の選手データに保持（サーバーには送らない） / v1.21 (2026-10-17): 生年月日の読み取り・送信をやめる（会員の承認制に変更）。テンプレート・名簿出力の生年月日列を削除。大会事務局のアカウントからも出場選手を送れる / v1.20 (2026-10-14): 選手データの「生年月日」を読み取り、出場選手と一緒にサーバーへ送信（観戦アプリの会員確認用。端末には保存しない） / v1.19: 選手データ取り込み時に出場選手をサーバーへ送信
+  window.KW_VER='1.29';   // v1.29 (2026-12-27): 選手データ画面に「☁ サーバーから選手を読み込む」を追加。編成画面のトーナメント表・コート・ゼッケン・編成用クラスの選手を、サーバーの関数 kw_timer_players から読み込む（Excel の取り込みと同じ中身。保護者携帯は受け取らない）。読み込んだあとは「💾 保存」で端末に保存 / v1.28f (2026-11-17): 選手選択を開き直したときにクラス選択が消える不具合を修正（コート選択を維持、クラス行の形式違いを引き継ぎ、一覧を即表示）。次のクラスを選ぶまで現在のクラスを表示し続ける / v1.28e (2026-11-12): タイトル横のバージョン表記を白文字のバッジ表示にして視認性を改善 / v1.28d (2026-11-12): 選手選択でクラスを切り替えたとき、上段クラス表記の「形」バッジが前の試合のまま残る不具合を修正（クラス・種目の選択に合わせて即時更新） / v1.28c (2026-11-11): 判定ポップアップ（旗・主審・青/赤の票数）も左右反転と連動して赤青の位置を入れ替えるように / v1.28b (2026-11-11): 選手選択のクラス一覧で、形と組手が混在するクラスを「クラス名（形N名）」「クラス名（組手N名）」の2行に分けて表示。選ぶとその種目で一覧を絞り込み、種目欄にも反映 / v1.28 (2026-11-11): 選手選択画面でコートを選ぶと、そのコートに選手がいるクラスだけがクラス一覧に出るように（各クラスの人数も併記）。選択中のクラスがそのコートに無い場合はクラスをクリアして案内。絞り込み表示に「コート N：」を追加 / v1.27 (2026-11-10): 時間切れ(0.0)でタイマー直下に「▶ 試合再開」ボタンを表示。押すとロックが解除され、得点・ペナルティ・±1秒を試合中と同様に操作できる（一時停止扱い、再度 0.0 で終了ブザー）。終了後に得点を押したときの確認ダイアログを「試合再開」「キャンセル」の2ボタンに変更（勝敗確定後は従来どおり「勝利取消」案内） / v1.26 (2026-11-10): 選手選択画面で、同じクラス名に形と組手の選手が混在していると一覧が混在表示され、「種目」欄で形／組手を選んでも絞り込まれなかったのを修正。混在クラスは多数派の種目を自動選択して案内を表示、種目欄の切替で一覧を絞り直す（種目列が空欄の選手は残す） / v1.25 (2026-10-31): 試合結果の速報送信 — 勝敗が確定するたび（勝ちボタン・時間切れ・強制終了）に kw_live_results へ即時送信（オフライン・未ログイン時は端末に送信待ちとして保持し、オンライン復帰・ログイン後に自動送信）。勝利取消で取り消し。設定画面に ON/OFF・ログイン・送信待ち件数。観戦アプリ v59 の「速報」画面に大会・クラスごとにリアルタイム表示 / v1.24 (2026-10-31): 種目（形／組手）の判定を画面に表示・手動切替を追加（選手選択画面の「種目」欄、トップバーの「形」バッジ、取込時の種目集計）。テンプレート列名を「種目（形／組手）」に。形の判定勝ちは判定ポップアップの旗本数（副審4＋主審1）を記録し、操作画面・モニターの勝利表示に「赤◯本 青◯本」、試合結果の得点欄・動画メタの得点に旗本数を入れる / v1.23 (2026-10-28): 選手テンプレートに「保護者携帯」列を追加。取り込み時に携帯／固定電話／誤りを確認し、携帯は番号・固定電話は印だけを出場選手と一緒にサーバーへ送る（観戦アプリの本人確認用。端末・名簿出力には残さない） / v1.22 (2026-10-21): 選手テンプレート・名簿出力の列を変更（身長・体重を削除、戦歴（ベスト８以上）を追加）。記入例を京都市武道館・河原町道場／京都北道場・コート1／2に。名簿出力で学年が空になっていたのを修正。取り込み時に戦歴を読み、端末の選手データに保持（サーバーには送らない） / v1.21 (2026-10-17): 生年月日の読み取り・送信をやめる（会員の承認制に変更）。テンプレート・名簿出力の生年月日列を削除。大会事務局のアカウントからも出場選手を送れる / v1.20 (2026-10-14): 選手データの「生年月日」を読み取り、出場選手と一緒にサーバーへ送信（観戦アプリの会員確認用。端末には保存しない） / v1.19: 選手データ取り込み時に出場選手をサーバーへ送信
   try{console.log('[Karate Win] version', KW_VER);}catch(e){}
 
   // ══ オンライン更新チェック機能 ══
