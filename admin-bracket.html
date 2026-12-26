@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.19 (2026-12-27): 工程の並びの最後に「⏱ タイマー用の選手データ」を追加。押すと、今の大会を選んだ状態で timer-export.html（タイマーが読む Excel の書き出し。kw_timer_v1.sql）を別のタブで開く。
+<!-- admin-bracket.html v3.20 (2026-12-27): 編成の途中で選手の氏名・よみがな・所属・学年・性別を直せるようにした（kw_entry_fix_v1.sql）。「1 準備」の選手一覧の各行に「直す」、「3 配置と調整」では選手を押して選んでから「✎ 選手を直す」（吹き出しにも案内）。ゼッケン・配置・シードはそのまま。速報に前の氏名の結果があるときは確かめてから直す。
+     v3.19 (2026-12-27): 工程の並びの最後に「⏱ タイマー用の選手データ」を追加。押すと、今の大会を選んだ状態で timer-export.html（タイマーが読む Excel の書き出し。kw_timer_v1.sql）を別のタブで開く。
      v3.18 (2026-12-14): ゼッケンの印刷を実際の大会のゼッケンの並びに（上段 種目・クラス・ゼッケン番号、中段 よみがな・氏名、下段 所属、最下段 大会名）。形と組手の両方に出る選手は、形のクラスを小さく添える。
      v3.17 (2026-12-14): 「8 印刷」を追加（admin-bracket.html?step=print でも開く）。トーナメント表をまとめて A4 縦で印刷（1ページ1クラス／小さい表は縦に2段／すべて2段）、試合進行表の印刷、ゼッケン（A5 横・所属ごと・区切りページつき）の印刷。印刷の画面で「PDF に保存」を選ぶと PDF になる。
      v3.16 (2026-12-12): 「6 進行表」に「決勝の時間」（部の最後／クラスが終わったらすぐ。kw_bracket_phase2_v7.sql）。「3 配置と調整」で、まだ配置していないクラスを開くと、自動で配置した案（シード入り）を出す。
@@ -201,6 +202,16 @@
   .seeds div small{font-size:12px;color:#5c4300;line-height:1.1}
   #pk-pop{position:absolute;z-index:200;pointer-events:none;width:340px;max-width:calc(100vw - 24px);background:#fff;border:2px solid var(--navy);border-radius:12px;box-shadow:0 8px 28px rgba(15,31,61,.25);padding:14px 16px 12px;font-size:15px;line-height:1.6}
   #pk-pop .pp-name{font-size:19px;font-weight:900}
+  #pk-pop .pp-fix{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--blue);font-weight:700}
+  #fx-dlg{margin:auto;border:none;border-radius:14px;padding:0;width:min(520px,94vw);box-shadow:0 12px 40px rgba(15,31,61,.35)}
+  #fx-dlg::backdrop{background:rgba(10,20,40,.45)}
+  #fx-dlg .fx-h{background:var(--navy);color:#fff;padding:14px 20px;font-size:18px;font-weight:900}
+  #fx-dlg .fx-b{padding:16px 20px 6px}
+  #fx-dlg label{display:block;font-weight:800;margin:10px 0 4px;font-size:15px}
+  #fx-dlg input,#fx-dlg select{width:100%;height:48px;padding:0 12px;border:2px solid var(--line2);border-radius:10px;font-size:17px;background:#fff}
+  #fx-dlg .fx-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  #fx-dlg .fx-note{font-size:14px;color:var(--txt3);margin-top:12px;line-height:1.6}
+  #fx-dlg .fx-f{display:flex;gap:10px;justify-content:flex-end;padding:14px 20px 18px}
   #pk-pop .pp-kana{font-size:13px;color:var(--txt3);font-weight:700}
   #pk-pop .pp-sub{color:var(--txt2);font-weight:700;margin:2px 0 8px}
   #pk-pop .pp-h{font-weight:900;font-size:14px;color:var(--txt2);border-top:1px solid var(--line);padding-top:8px}
@@ -555,6 +566,7 @@
               <div class="filter-field"><label for="pk-rows">1ブロックの行数</label><select class="cell" id="pk-rows"></select></div>
               <button class="btn btn-secondary" id="pk-undo" disabled>元に戻す</button>
               <button class="btn btn-secondary" id="pk-redo" disabled>やり直す</button>
+              <button class="btn btn-secondary" id="pk-fix" disabled title="表の選手を押して選んでから押すと、その選手の氏名などを直せます">✎ 選手を直す</button>
               <span class="sp"></span>
               <span class="dirty" id="pk-dirty" style="display:none">保存していない変更があります</span>
               <button class="btn btn-primary" id="pk-save" disabled>保存</button>
@@ -742,11 +754,26 @@
       </div>
     </div>
   </div>
-  <div class="ver">編成画面 v3.19</div>
+  <div class="ver">編成画面 v3.20</div>
 </div>
 
 <div id="toast"></div>
 <div id="pk-pop" role="dialog" aria-label="選手の戦歴" style="display:none"></div>
+<!-- v3.20 選手を直す -->
+<dialog id="fx-dlg" aria-labelledby="fx-title">
+  <div class="fx-h" id="fx-title">選手を直す</div>
+  <div class="fx-b">
+    <label for="fx-name">氏名</label><input id="fx-name" maxlength="40" autocomplete="off">
+    <label for="fx-kana">よみがな</label><input id="fx-kana" maxlength="60" autocomplete="off">
+    <label for="fx-aff">所属</label><input id="fx-aff" maxlength="60" autocomplete="off" list="fx-dojos"><datalist id="fx-dojos"></datalist>
+    <div class="fx-row">
+      <div><label for="fx-grade">学年</label><input id="fx-grade" maxlength="20" autocomplete="off" list="fx-grades"><datalist id="fx-grades"></datalist></div>
+      <div><label for="fx-gender">性別</label><select id="fx-gender"><option value="男">男</option><option value="女">女</option><option value="">（空欄）</option></select></div>
+    </div>
+    <p class="fx-note">ゼッケン・トーナメント表の位置・シードはそのまま残ります。クラス（種目）を変えるときは、「1 準備」の振り分けを使ってください。直したら、タイマーにも選手を読み込み直してください。</p>
+  </div>
+  <div class="fx-f"><button class="btn btn-secondary" id="fx-cancel" type="button">やめる</button><button class="btn btn-primary" id="fx-save" type="button">保存する</button></div>
+</dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="xlsx.full.min.js"></script>
@@ -1536,7 +1563,7 @@ function renderPlayers() {
     <td>${p.events.map((e) => `<div><span class="badge ${e.event}">${EVENT[e.event]}</span> ${esc(className(e.bracket_class_id))}${e.assign_class_id ? ' <span class="sub">申込: ' + esc(className(e.class_id)) + '</span>' : ''}</div>`).join('')}</td>
     <td>${histText(p.history) ? '<span class="badge seed">' + esc(histText(p.history)) + '</span>' : ''}</td>
     <td>${p.dup ? '<span class="badge warn">同じ名前あり</span>' : ''}</td>
-    <td><button class="btn-icon" data-ex="${esc(p.entry_id)}" data-name="${esc(p.player_name)}">除外</button></td></tr>`;
+    <td style="white-space:nowrap"><button class="btn-icon" data-fx="${esc(p.entry_id)}">直す</button> <button class="btn-icon" data-ex="${esc(p.entry_id)}" data-name="${esc(p.player_name)}">除外</button></td></tr>`;
   const byKana = (a, b) => String(a.player_kana || a.player_name).localeCompare(String(b.player_kana || b.player_name), 'ja');
   let html = '';
   if (sort === 'kana') html = list.slice().sort(byKana).map(row).join('');
@@ -1564,6 +1591,7 @@ function renderPlayers() {
 $('pl-q').addEventListener('input', renderPlayers);
 $('pl-only').addEventListener('change', renderPlayers);
 $('pl-body').addEventListener('click', async (e) => {
+  const fx = e.target.closest('[data-fx]'); if (fx) { fixOpen(fx.dataset.fx); return; }
   const b = e.target.closest('[data-ex]'); if (!b) return;
   if (!confirm(`「${b.dataset.name}」の申込を除外しますか？\nトーナメント表に入らなくなります。あとで戻せます。`)) return;
   if (await call('kw_bracket_set_entry_status', { p_entry: b.dataset.ex, p_status: 'excluded' })) { await load(); toast('除外しました', 'ok'); }
@@ -1813,6 +1841,7 @@ function renderPlace() {
     $('pk-sheet').classList.remove('ro');
   }
   $('pk-finals').innerHTML = KV.finalsHtml({ prog, info });
+  $('pk-fix').disabled = !fixSelectedEntry();
 }
 
 $('pc-body').addEventListener('click', async (e) => {
@@ -1861,6 +1890,62 @@ $('pk-sheet').addEventListener('click', (e) => {
   if (PL.sel) { move(PL.sel, k); return; }
   if (PL.slots.has(k)) { PL.sel = k; renderPlace(); }
 });
+// ── v3.20 選手を直す（kw_entry_fix_v1.sql の kw_entry_fix_player）──
+//   「1 準備」の一覧の「直す」と、「3 配置と調整」で選んだ選手の「✎ 選手を直す」から開く
+let FX = null;
+function fixSelectedEntry() {
+  if (!PL || !PL.sel || !D) return null;
+  const id = PL.sel.startsWith('tray:') ? PL.sel.slice(5) : PL.slots.get(PL.sel);
+  const r = id && D.rows.find((x) => x.event_id === id);
+  return r ? r.entry_id : null;
+}
+function fixOpen(entryId) {
+  const r = D && D.rows.find((x) => x.entry_id === entryId);
+  if (!r) { toast('選手が見つかりません。読み込み直してください。', 'ng'); return; }
+  hidePop();
+  FX = { id: entryId, before: r.player_name };
+  $('fx-name').value = r.player_name || ''; $('fx-kana').value = r.player_kana || ''; $('fx-aff').value = r.affiliation || '';
+  $('fx-grade').value = r.grade || '';
+  const g = r.gender || ''; $('fx-gender').value = ['男', '女', ''].includes(g) ? g : '';
+  if (g && !['男', '女'].includes(g)) { const o = document.createElement('option'); o.value = g; o.textContent = g; $('fx-gender').appendChild(o); $('fx-gender').value = g; }
+  const uniq = (a) => [...new Set(a.map((x) => String(x || '').trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'ja'));
+  $('fx-dojos').innerHTML = uniq(D.rows.map((x) => x.affiliation)).map((v) => `<option value="${esc(v)}">`).join('');
+  $('fx-grades').innerHTML = uniq(D.rows.map((x) => x.grade)).map((v) => `<option value="${esc(v)}">`).join('');
+  $('fx-dlg').showModal(); $('fx-name').focus();
+}
+async function fixSave(force) {
+  if (!FX) return;
+  const name = $('fx-name').value.trim();
+  if (!name) { toast('氏名を入れてください。', 'ng'); $('fx-name').focus(); return; }
+  $('fx-save').disabled = true;
+  let data = null, error = null;
+  try { ({ data, error } = await sb.rpc('kw_entry_fix_player', { p_entry: FX.id, p_name: name, p_kana: $('fx-kana').value, p_affiliation: $('fx-aff').value,
+    p_grade: $('fx-grade').value, p_gender: $('fx-gender').value, p_force: !!force })); } catch (e) { error = e; }
+  $('fx-save').disabled = false;
+  if (error) {
+    if (error.code === 'PGRST202' || /Could not find the function/i.test(error.message || '')) toast('データベースの関数（kw_entry_fix_player）が見つかりません。kw_entry_fix_v1.sql を Supabase で実行してください。', 'ng');
+    else toast('保存できませんでした: ' + (error.message || error), 'ng');
+    return;
+  }
+  if (data && data.code === 'has_results') {
+    if (confirm(`前の氏名（${FX.before}）の試合結果が、速報にすでに ${data.count}件あります。\n\n氏名を直すと、その結果がトーナメント表に当てはまらなくなります（タイマーの選手も読み込み直しが必要です）。\n\nそれでも直しますか？`)) await fixSave(true);
+    return;
+  }
+  if (!data || !data.ok) { toast(data && data.code === 'dup' ? '同じ氏名・所属・学年の選手がすでにいます。' : (MSG[data && data.code] || '保存できませんでした。'), 'ng'); return; }
+  const en = data.entry || {};
+  const apply = (x) => { if (x.entry_id === FX.id) Object.assign(x, { player_name: en.player_name, player_kana: en.player_kana || '', affiliation: en.affiliation || '', grade: en.grade || '', gender: en.gender || '' }); };
+  D.rows.forEach(apply); (D.excluded || []).forEach(apply);
+  $('fx-dlg').close(); FX = null;
+  if (step === 'place' && PL) renderPlace(); else if (step === 'prep') renderPlayers(); else render();
+  // ゼッケンの一覧（印刷・表の横の番号）は名前を含むので読み直す
+  if (BIB) loadBib(false).then(() => { if (step === 'place' && PL) renderPlace(); else if (step === 'print' || step === 'bib') render(); });
+  toast('直しました。タイマーには選手を読み込み直してください。', 'ok');
+}
+$('fx-save').addEventListener('click', () => fixSave(false));
+$('fx-cancel').addEventListener('click', () => { $('fx-dlg').close(); FX = null; });
+$('fx-dlg').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); fixSave(false); } });
+$('pk-fix').addEventListener('click', () => { const id = fixSelectedEntry(); if (id) fixOpen(id); });
+
 // 選手の戦歴（父兄の入力）。行にマウスを重ねると、少し待ってから行の横に出す（押すのは入れ替えのため）
 let POP = null, popTimer = null;
 function hidePop() { clearTimeout(popTimer); popTimer = null; POP = null; $('pk-pop').style.display = 'none'; }
@@ -1875,7 +1960,8 @@ function showPop(id, ln) {
     <div class="pp-sub">${esc(r.grade || '')}・${esc(r.affiliation || '所属なし')}${r.seed ? '・シード' + r.seed : ''}${bt ? '・ゼッケン ' + esc(bt) : ''}</div>
     <div class="pp-h">公式戦績（大会の結果）</div>${popRecs(r)}
     <div class="pp-h">戦歴（父兄の入力）</div>${hs.length ? '<ul>' + hs.map((x) => `<li>${esc(x.t)}${x.k ? ' <b>' + esc(x.k) + '</b>' : ''}</li>`).join('') + '</ul>' : '<p class="pp-none">戦歴の入力はありません</p>'}
-    <p class="pp-note">公式戦績は、前の大会の結果を氏名で当てはめたものです。所属が違うときは別の人かもしれません。</p>`;
+    <p class="pp-note">公式戦績は、前の大会の結果を氏名で当てはめたものです。所属が違うときは別の人かもしれません。</p>
+    <div class="pp-fix">✎ 氏名などを直すときは、この選手を押して選び、上の「✎ 選手を直す」を押します。</div>`;
   pop.style.display = '';
   // 行の外側（右のブロックなら左、左のブロックなら右）に出す。画面からはみ出すときは反対側へ
   const rc = ln.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, right = !!ln.closest('.col.right');
