@@ -4758,7 +4758,7 @@ async function kwServerImport(){
     if(!t){impLog('warn','読み込みをやめました');return;}
     impLog('ok','「'+t.name+'」の選手を読み込み中…');
     var r2=await sb.rpc('kw_timer_players',{p_tournament:t.id});
-    if(r2.error||!r2.data||!r2.data.ok){impLog('err','選手を読めませんでした'+(r2.data&&r2.data.code==='forbidden'?'（この大会を見る権限がありません）':''));return;}
+    if(r2.error||!r2.data||!r2.data.ok){impLog('err','選手を読めませんでした'+(r2.data&&r2.data.code==='forbidden'?'（この大会を見る権限がありません）':'')+(r2.error?'（'+String(r2.error.message||r2.error.code||'').slice(0,160)+'）':(r2.data&&r2.data.code?'（'+r2.data.code+'）':'')));return;}
     var d=r2.data, ev=d.event||{};
     _impPlayers=(d.players||[]).map(function(p,i){return {
       id:i+1,no:i+1,name:p.name||'',yomi:p.yomi||'',bib:p.bib||'',club:p.club||'',cls:p.cls||'',court:String(p.court||''),
