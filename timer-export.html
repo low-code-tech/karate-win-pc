@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Karate Win - タイマー用の選手データ</title>
+<!-- timer-export.html v1.0 (2026-12-27): 編成した選手を、タイマー（得点表示）が読む Excel（シート Sensyu_List）に書き出す。
+     運営か、その大会の主催道場の管理者がログインして使う（申込管理・編成画面と同じアカウント）。
+     中身はデータベースの関数 kw_timer_players（kw_timer_v1.sql）。保護者の携帯番号は入れない。
+     タイマーでは「選手データの取り込み」でこの Excel を読む。会場でネットが使えるときは、タイマー v1.29 の「サーバーから選手を読み込む」でも同じ中身が入る。 -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#f2f4f8;--line:#d3d9e3;--line2:#7d8798;--txt:#141a26;--txt3:#56607a;--navy:#0f1f3d;--blue:#0b57d0;--red:#c01f2f;--green:#176b3a}
+  body{background:var(--bg);color:var(--txt);font-size:17px;line-height:1.7;font-family:"Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo",system-ui,sans-serif}
+  button,input,select{font:inherit;color:inherit}
+  header{background:var(--navy);color:#fff;padding:14px 22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  header b{color:#f3cf6b;letter-spacing:2px;font-size:18px}
+  header h1{font-size:19px}
+  main{max-width:980px;margin:0 auto;padding:22px 16px 60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:18px}
+  .card h2{font-size:18px;margin-bottom:12px}
+  label{display:block;font-weight:700;margin:10px 0 4px}
+  input,select{width:100%;height:50px;padding:0 14px;border:2px solid var(--line2);border-radius:10px;background:#fff;font-size:17px}
+  .btn{height:52px;padding:0 22px;border-radius:10px;border:2px solid var(--line2);background:#fff;font-weight:800;cursor:pointer;font-size:17px}
+  .btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+  .msg{margin-top:12px;font-weight:700}
+  .msg.ng{color:var(--red)} .msg.ok{color:var(--green)}
+  .sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0}
+  .sum div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .sum b{display:block;font-size:26px}
+  .sum span{font-size:14px;color:var(--txt3);font-weight:700}
+  .warn{background:#fff8e6;border:1px solid #e8c060;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+  .wrap{overflow:auto;max-height:440px;border:1px solid var(--line);border-radius:10px;margin-top:12px}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  th{background:#e9edf4;position:sticky;top:0}
+  .help{font-size:15px;color:var(--txt3)}
+  .help li{margin-left:1.3em}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<header><b>KARATE WIN</b><h1>タイマー用の選手データ</h1><span style="font-size:13px;color:#cfd6e4">timer-export v1.0</span></header>
+<main>
+  <div class="card" id="login-card" style="display:none">
+    <h2>ログイン</h2>
+    <p class="help">申込管理・編成画面と同じアカウントでログインしてください。</p>
+    <label for="em">メールアドレス</label><input id="em" type="email" autocomplete="username">
+    <label for="pw">パスワード</label><input id="pw" type="password" autocomplete="current-password">
+    <div class="row"><button class="btn pri" id="btn-login">ログイン</button></div>
+    <div class="msg" id="login-msg"></div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="card">
+      <h2>1. 大会を選ぶ</h2>
+      <select id="tsel" aria-label="大会"></select>
+      <div class="row"><button class="btn pri" id="btn-load">選手を読み込む</button><button class="btn" id="btn-out" style="margin-left:auto">ログアウト</button></div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card" id="res" style="display:none">
+      <h2>2. 中身を確かめて書き出す</h2>
+      <div class="sum" id="sum"></div>
+      <div id="warns"></div>
+      <div class="row"><button class="btn pri" id="btn-xlsx">Excel に書き出す（タイマー用）</button></div>
+      <div class="wrap"><table><thead><tr><th>コート</th><th>クラス</th><th>種目</th><th>ゼッケン</th><th>氏名</th><th>所属</th><th>学年</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+
+    <div class="card">
+      <h2>タイマーでの読み込み方</h2>
+      <ol class="help">
+        <li>書き出した Excel を、会場のタイマーのパソコンへ移します（USB メモリなど）。</li>
+        <li>タイマーの「選手データ」画面で、この Excel を選びます（今までの Excel の取り込みと同じ）。</li>
+        <li>「💾 保存」を押すと、選手選択でコート・クラスごとに選べます。</li>
+        <li>会場でネットが使えるときは、タイマー v1.29 の「☁ サーバーから選手を読み込む」でも同じ中身が入ります。</li>
+      </ol>
+      <p class="help" style="margin-top:8px">トーナメント表やコートを直したら、書き出し直して、タイマーでもう一度読み込んでください。</p>
+    </div>
+  </div>
+</main>
+<script>
+const CFG = { SUPABASE_URL: 'https://ocxyycuasswuztjkbwuf.supabase.co', SUPABASE_KEY: 'sb_publishable_fmCxA2UUUZtWdxwBhvhS5w_Z29KVTNp' };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// タイマーのテンプレートと同じ列（v1.24 以降）。保護者携帯の列は入れない。大会id はタイマーが読む追加の列
+const HEADER = ['大会','大会場所','開催日時','氏名','よみ','学年','性別','ゼッケン','所属','クラス','コート','種目（形／組手）','戦歴（ベスト８以上）','大会id'];
+let sb = null, DATA = null;
+
+function msg(t, kind) { $('msg').textContent = t || ''; $('msg').className = 'msg' + (kind ? ' ' + kind : ''); }
+
+async function showApp() {
+  $('login-card').style.display = 'none'; $('app').style.display = '';
+  const { data, error } = await sb.rpc('kw_timer_tournaments');
+  if (error || !data || !data.ok) { msg('大会の一覧を読めませんでした。kw_timer_v1.sql を実行したか確かめてください。', 'ng'); return; }
+  const list = data.tournaments || [];
+  $('tsel').innerHTML = list.length
+    ? list.map((t) => `<option value="${esc(t.id)}">${esc(t.date || '')}　${esc(t.name)}（選手 ${Number(t.players || 0)}名）</option>`).join('')
+    : '<option value="">使える大会がありません</option>';
+  $('btn-load').disabled = !list.length;
+}
+
+function render() {
+  const s = DATA.summary || {}, ps = DATA.players || [];
+  const courts = new Set(ps.map((p) => p.court).filter(Boolean));
+  const classes = new Set(ps.map((p) => p.cls + '|' + p.kata));
+  $('sum').innerHTML = [
+    ['選手', s.players], ['種目の行', s.events], ['表に入っている', s.placed], ['コート', courts.size], ['クラス', classes.size],
+  ].map(([l, n]) => `<div><b>${Number(n || 0)}</b><span>${l}</span></div>`).join('');
+  const w = [];
+  const unplaced = (s.events || 0) - (s.placed || 0);
+  if (unplaced > 0) w.push(`トーナメント表にまだ入っていない種目の行が ${unplaced} 件あります。コートが空欄のまま書き出されます（選手選択でコートを外せば選べます）。`);
+  if (s.no_court > 0) w.push(`コートが割り当てられていないブロックの選手が ${s.no_court} 件あります。編成画面の「5 コート」で割り当ててから書き出すと、コートで絞り込めます。`);
+  if (s.no_bib > 0) w.push(`ゼッケンの無い選手が ${s.no_bib} 名います（ゼッケンを振る前でも書き出せます）。`);
+  w.push('準決勝・決勝は、別のブロックの選手と別のコートで当たります。タイマーの選手選択でコートの絞り込みを外し、クラスで選んでください。');
+  $('warns').innerHTML = w.map((t) => `<div class="warn">${esc(t)}</div>`).join('');
+  $('rows').innerHTML = ps.map((p) => `<tr><td>${esc(p.court || '—')}</td><td>${esc(p.cls)}</td><td>${esc(p.kata)}</td><td>${esc(p.bib)}</td><td>${esc(p.name)}</td><td>${esc(p.club)}</td><td>${esc(p.grade)}</td></tr>`).join('');
+  $('res').style.display = '';
+}
+
+async function load() {
+  const id = $('tsel').value; if (!id) return;
+  $('btn-load').disabled = true; msg('読み込んでいます…');
+  const { data, error } = await sb.rpc('kw_timer_players', { p_tournament: id });
+  $('btn-load').disabled = false;
+  if (error || !data || !data.ok) { msg(data && data.code === 'forbidden' ? 'この大会の選手を見る権限がありません。' : '読み込めませんでした。', 'ng'); return; }
+  DATA = data;
+  msg(`${(data.players || []).length} 件を読み込みました。`, 'ok');
+  render();
+}
+
+function toXlsx() {
+  if (!DATA) return;
+  const ev = DATA.event || {};
+  const aoa = [HEADER].concat((DATA.players || []).map((p) => [
+    p.tournament || ev.tournament || '', p.place || ev.place || '', p.date || ev.date || '',
+    p.name, p.yomi, p.grade, p.gender, p.bib, p.club, p.cls, p.court, p.kata, p.record, p.tournamentId || ev.tournamentId || '',
+  ]));
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [24, 16, 18, 14, 16, 10, 6, 8, 16, 18, 6, 10, 24, 38].map((w) => ({ wch: w }));
+  // ゼッケン・コートは文字のまま（A1 や 01 が数字に変わらないように）
+  for (let r = 1; r < aoa.length; r++) for (const c of [7, 10]) { const a = XLSX.utils.encode_cell({ r, c }); if (ws[a]) { ws[a].t = 's'; ws[a].z = '@'; } }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Sensyu_List');
+  const safe = String(ev.tournament || 'tournament').replace(/[\\/:*?"<>|\s　]+/g, '');
+  const d = new Date(), stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+  XLSX.writeFile(wb, `タイマー用選手データ_${safe}_${stamp}.xlsx`);
+  msg('Excel を書き出しました。タイマーの「選手データ」画面で読み込んでください。', 'ok');
+}
+
+(async function init() {
+  sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+  $('btn-login').onclick = async () => {
+    const email = $('em').value.trim(), password = $('pw').value;
+    if (!email || !password) { $('login-msg').textContent = 'メールアドレスとパスワードを入れてください'; $('login-msg').className = 'msg ng'; return; }
+    $('btn-login').disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    $('btn-login').disabled = false;
+    if (error) { $('login-msg').textContent = /Invalid login/.test(error.message) ? 'メールアドレスまたはパスワードが違います' : error.message; $('login-msg').className = 'msg ng'; return; }
+    showApp();
+  };
+  $('btn-load').onclick = load;
+  $('btn-xlsx').onclick = toXlsx;
+  $('btn-out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) showApp(); else $('login-card').style.display = '';
+})();
+</script>
+</body>
+</html>
