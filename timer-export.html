@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Karate Win - タイマー用の選手データ</title>
-<!-- timer-export.html v1.0 (2026-12-27): 編成した選手を、タイマー（得点表示）が読む Excel（シート Sensyu_List）に書き出す。
+<!-- timer-export.html v1.1 (2026-12-27): 編成画面の「⏱ タイマー用の選手データ」から ?t=大会id で開くと、その大会を選んで選手を読み込んだ状態で始める。
+     v1.0 (2026-12-27): 編成した選手を、タイマー（得点表示）が読む Excel（シート Sensyu_List）に書き出す。
      運営か、その大会の主催道場の管理者がログインして使う（申込管理・編成画面と同じアカウント）。
      中身はデータベースの関数 kw_timer_players（kw_timer_v1.sql）。保護者の携帯番号は入れない。
      タイマーでは「選手データの取り込み」でこの Excel を読む。会場でネットが使えるときは、タイマー v1.29 の「サーバーから選手を読み込む」でも同じ中身が入る。 -->
@@ -44,7 +45,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
-<header><b>KARATE WIN</b><h1>タイマー用の選手データ</h1><span style="font-size:13px;color:#cfd6e4">timer-export v1.0</span></header>
+<header><b>KARATE WIN</b><h1>タイマー用の選手データ</h1><span style="font-size:13px;color:#cfd6e4">timer-export v1.1</span></header>
 <main>
   <div class="card" id="login-card" style="display:none">
     <h2>ログイン</h2>
@@ -102,6 +103,9 @@ async function showApp() {
     ? list.map((t) => `<option value="${esc(t.id)}">${esc(t.date || '')}　${esc(t.name)}（選手 ${Number(t.players || 0)}名）</option>`).join('')
     : '<option value="">使える大会がありません</option>';
   $('btn-load').disabled = !list.length;
+  // v1.1 編成画面から ?t=大会id で開いたときは、その大会を選んで読み込む
+  const want = new URLSearchParams(location.search).get('t');
+  if (want && list.some((t) => t.id === want)) { $('tsel').value = want; load(); }
 }
 
 function render() {

@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Karate Win｜編成（トーナメント表）</title>
-<!-- admin-bracket.html v3.18 (2026-12-14): ゼッケンの印刷を実際の大会のゼッケンの並びに（上段 種目・クラス・ゼッケン番号、中段 よみがな・氏名、下段 所属、最下段 大会名）。形と組手の両方に出る選手は、形のクラスを小さく添える。
+<!-- admin-bracket.html v3.19 (2026-12-27): 工程の並びの最後に「⏱ タイマー用の選手データ」を追加。押すと、今の大会を選んだ状態で timer-export.html（タイマーが読む Excel の書き出し。kw_timer_v1.sql）を別のタブで開く。
+     v3.18 (2026-12-14): ゼッケンの印刷を実際の大会のゼッケンの並びに（上段 種目・クラス・ゼッケン番号、中段 よみがな・氏名、下段 所属、最下段 大会名）。形と組手の両方に出る選手は、形のクラスを小さく添える。
      v3.17 (2026-12-14): 「8 印刷」を追加（admin-bracket.html?step=print でも開く）。トーナメント表をまとめて A4 縦で印刷（1ページ1クラス／小さい表は縦に2段／すべて2段）、試合進行表の印刷、ゼッケン（A5 横・所属ごと・区切りページつき）の印刷。印刷の画面で「PDF に保存」を選ぶと PDF になる。
      v3.16 (2026-12-12): 「6 進行表」に「決勝の時間」（部の最後／クラスが終わったらすぐ。kw_bracket_phase2_v7.sql）。「3 配置と調整」で、まだ配置していないクラスを開くと、自動で配置した案（シード入り）を出す。
      v3.15 (2026-12-12): 進行表で、形の決勝を、その部の形の試合が終わったらすぐ（組手のクラスとクラスのあいだ）に入れる。それまでは組手を含むすべての試合のあとだった。
@@ -397,6 +398,7 @@
       <button class="step" data-step="sched">6 進行表</button>
       <button class="step" data-step="result">7 結果と戦績</button>
       <button class="step" data-step="print">8 印刷</button>
+      <button class="step" id="go-timer" type="button" title="タイマー（得点表示）が読む選手データを Excel に書き出す画面を、別のタブで開きます">⏱ タイマー用の選手データ<small>Excel に書き出す</small></button>
     </div>
 
     <!-- ═══ 1 準備 ═══ -->
@@ -740,7 +742,7 @@
       </div>
     </div>
   </div>
-  <div class="ver">編成画面 v3.18</div>
+  <div class="ver">編成画面 v3.19</div>
 </div>
 
 <div id="toast"></div>
@@ -1445,6 +1447,8 @@ async function loadTournaments() {
   else $('notice').innerHTML = '';
   if (list.some((t) => t.id === keep)) { $('tsel').value = keep; T = keep; await load(); }
 }
+// v3.19 タイマー用の選手データ（Excel）の書き出し画面を、今の大会を選んだ状態で開く
+$('go-timer').addEventListener('click', () => { window.open('timer-export.html' + (T ? '?t=' + encodeURIComponent(T) : ''), '_blank'); });
 $('tsel').addEventListener('change', async () => { if (!leaveOk()) { $('tsel').value = T; return; } bkReset(); PR.pick = null; PL = null; LV = null; SM = null; BIB = null; CT = null; SC = null; renderSms(); $('sm-prog').textContent = ''; $('my-info').textContent = ''; $('my-sample').style.display = 'none'; T = $('tsel').value; selClass = ''; D = null; await load(); });
 $('reload').addEventListener('click', async () => { if (!T || !leaveOk()) return; const c = PL && PL.cls; PL = null; LV = null; BIB = null; CT = null; SC = null; await load(); if (c && step === 'place') await openClass(c); toast('読み込み直しました', 'ok'); });
 
