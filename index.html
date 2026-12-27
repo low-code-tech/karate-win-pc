@@ -954,7 +954,32 @@ html,body{
 }
 
 </style>
- </head>
+ <style id="mq-style">
+#screen-queue{background:#fff;color:#141a26;overflow:hidden}
+#screen-queue .bar{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:2px solid #c9d1de;flex-shrink:0;font-size:18px}
+#screen-queue button,#screen-queue select{font-family:inherit;font-size:18px;font-weight:700;border-radius:8px;border:2px solid #8a96aa;background:#fff;color:#141a26;padding:8px 16px;cursor:pointer}
+#screen-queue .bar h2{font-size:24px;margin:0;white-space:nowrap}
+#mq-court{font-size:22px!important;border-color:#1b56b8!important}
+#mq-tn{color:#46526a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+#mq-state{white-space:nowrap;color:#2c3545}#screen-queue .ng{color:#b3121f;font-weight:700}
+#mq-body{flex:1;min-height:0;overflow-y:auto;padding:6px 18px 40px;position:relative}
+.mq-empty{padding:70px 20px;text-align:center;font-size:20px;line-height:2}.mq-empty b{font-size:24px}
+.mq-warn{background:#fff4d6;border:1px solid #d9a520;border-radius:8px;padding:10px 14px;margin:8px 0;font-size:17px}
+.mq-h{font-size:20px;font-weight:800;margin:16px 0 6px;color:#141a26}.mq-h .ev{background:#1b56b8;color:#fff;border-radius:5px;padding:1px 9px;margin-right:10px;font-size:16px}.mq-h .ev.kata{background:#6a3fa0}
+.mq-r{display:grid;grid-template-columns:46px 150px 1fr 120px 1fr 92px;align-items:center;gap:4px 10px;border:1px solid #c9d1de;border-radius:8px;padding:7px 12px;margin:4px 0;font-size:19px;cursor:pointer;background:#fff}
+.mq-r .no{color:#56607a;font-size:16px;text-align:right}.mq-r .lb{font-size:17px;color:#2c3545;white-space:nowrap}
+.mq-r .p{display:flex;align-items:baseline;gap:10px;min-width:0;border-left:7px solid #d0121f;padding-left:10px;white-space:nowrap;overflow:hidden}.mq-r .p.b{border-color:#1b56b8}
+.mq-r .p i{font-style:normal;font-weight:800;color:#46526a;min-width:34px}.mq-r .p b{font-size:22px}.mq-r .p small{color:#56607a;font-size:15px;overflow:hidden;text-overflow:ellipsis}.mq-r .p em{font-style:normal;color:#56607a;font-size:17px;overflow:hidden;text-overflow:ellipsis}
+.mq-r .p.l b{color:#7a8496;font-weight:500}.mq-r .p.w{background:#fff1a8}
+.mq-r .mqsc{text-align:center;font-weight:800;white-space:nowrap}.mq-r .mqsc small{display:block;font-size:13px;font-weight:600;color:#46526a}
+.mq-r .tg{display:inline-block;font-size:15px;font-weight:700;color:#46526a}.mq-r .tg.next{background:#0b7a3b;color:#fff;border-radius:5px;padding:2px 12px}.mq-r .tg.now{background:#b3121f;color:#fff;border-radius:5px;padding:2px 8px}.mq-r .tg.mv{color:#9a5b00}
+.mq-r.done{background:#eef1f5}.mq-r.sel{border:3px solid #0b7a3b;padding:9px 10px}.mq-r.now{border-color:#b3121f}
+.mq-r .act{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;padding:8px 0 4px 56px}#screen-queue .mq-r .act .go{background:#0b7a3b;border-color:#0b7a3b;color:#fff;font-size:20px;padding:10px 26px}
+#screen-queue .mq-r .act .red{border-color:#d0121f;color:#b3121f}#screen-queue .mq-r .act .blue{border-color:#1b56b8;color:#1b56b8}
+#tb-next{border-color:#30c060!important;background:#0b5a2c!important;color:#fff!important}
+#tb-nextinfo{font-size:14px;color:#c8d8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:330px}
+</style>
+</head>
  <body>
   <div id="root169">
    <div id="tsts">
@@ -1122,7 +1147,7 @@ html,body{
      <div class="logo" onclick="sw('onboarding',null)" style="cursor:pointer" title="はじめに画面へ戻る">
       Karate Win
       <small id="kw-ver">
-       v1.29
+       v1.30
       </small>
      </div>
      <button class="tb-right-btn" onclick="sw('settings',this)">
@@ -1149,6 +1174,13 @@ html,body{
      </button>
      <div class="tb-spacer">
      </div>
+     <span id="tb-nextinfo"></span>
+     <button class="tb-right-btn green" id="tb-next" style="display:none" onclick="mqNext()" title="試合順の、次の試合の選手を得点画面に入れます">
+      次の試合 ▶
+     </button>
+     <button class="tb-right-btn green" onclick="sw('queue',null)" title="このコートの試合を、進行表の順に並べて見ます">
+      試合順
+     </button>
      <button class="tb-right-btn green" onclick="sw('matchload',null)">
       選手選択
      </button>
@@ -2473,6 +2505,19 @@ html,body{
      ▶ タイマー起動
     </button>
    </div>
+   <!-- ══════════ v1.30 試合順（そのコートの次の試合） ══════════ -->
+   <div class="sc" id="screen-queue">
+    <div class="bar">
+     <button onclick="sw('match',null)">◀ 得点画面</button>
+     <h2>試合順</h2>
+     <label>コート <select id="mq-court" onchange="mqSetCourt(this.value)"></select></label>
+     <div id="mq-tn"></div>
+     <div id="mq-state"></div>
+     <button id="mq-reload" onclick="mqRefresh(false)">🔄 更新</button>
+     <button onclick="mqImport()">☁ 大会を選んで読み込む</button>
+    </div>
+    <div id="mq-body"></div>
+   </div>
    <!-- ══════════ SETTINGS ══════════ -->
    <div class="sc sub" id="screen-settings">
     <div class="back-bar">
@@ -3102,6 +3147,7 @@ function doLoad(){
   banner.style.display='none';
   const cancelBtn=document.getElementById('win-cancel-btn');if(cancelBtn)cancelBtn.style.display='none';kwHasCancel(false);banner.className='';
   toast('試合ロード完了: '+mid);sw('match',null);
+  try{ mqOnLoad(); }catch(e){ console.warn('[mq]',e); }   // v1.30
 }
 function tB15(){alog('TestBeep15',T.rem,'15秒試験');playBuz();toast('🔔 15秒ブザー試験');}
 function tB00(){alog('TestBeep00',T.rem,'0秒試験');buz00();}
@@ -3192,6 +3238,7 @@ function cancelWin(){
   mlUnmarkLastAutoLoser();
   alog('WinCancel', T.baseMs, '勝利取消・試合再開可能');
   try{ kwLiveDelete(kwLiveMatchKey()); }catch(e){}   // v1.25 速報の取り消し
+  try{ mqOnCancel(); }catch(e){}   // v1.30
 }
 // v1.27: 時間切れ(0.0)後のロック解除。タイマーは 0.0 のまま「一時停止」に戻し、得点・ペナルティ・±1秒を試合中と同様に操作可能にする
 function resumeMatch(){
@@ -3202,6 +3249,7 @@ function resumeMatch(){
   rend(T.baseMs); updB(); updBg();
   alog('MatchResume', T.baseMs, '試合再開（時間切れ後のロック解除）');
   try{ kwLiveDelete(kwLiveMatchKey()); }catch(e){}   // 時間切れで送った速報を取り消す（再度終了したら送り直す）
+  try{ mqOnCancel(); }catch(e){}   // v1.30
   toast('試合再開: 「＋1秒」で時間を戻し、得点・ペナルティを修正できます');
 }
 function exportMatchJson(filename, payload){
@@ -3698,7 +3746,8 @@ function selectWin(type,_confirmed){
   }
   const _flagTxt=(type==='decision'&&_hasFlags)?' [旗 赤'+_flagsR+' 青'+_flagsB+']':'';
   alog('WinDecision',T.baseMs,(side==='blue'?'青':'赤')+'勝利: '+labels[type]+_flagTxt);
-  try{ kwLiveQueue(kwLiveBuildRow(side, labels[type]==='勝ち'?'':labels[type])); }catch(e){ console.warn('[live]',e); }   // v1.25 速報
+  { let _row=null; try{ _row=kwLiveBuildRow(side, labels[type]==='勝ち'?'':labels[type]); kwLiveQueue(_row); }catch(e){ console.warn('[live]',e); }   // v1.25 速報
+    try{ if(_row) mqOnResult(_row); }catch(e){ console.warn('[mq]',e); } }   // v1.30 試合順
   // 勝者確定 → 相手（敗者）を自動で敗退マーク
   mlMarkLoserBySide(side);
   // タイマーを停止・終了状態に固定（以降の開始・再開を不可にする）
@@ -4226,6 +4275,7 @@ function sw(name,btn){
   // 追加画面の初期化
   if(name==='import'){impOnOpen();}
   if(name==='matchload'){mlOnOpen();}
+  if(name==='queue'){mqRender();mqRefresh(true);}
   if(name==='settings'){_syncTimeSelects(cfg.it);kwDojoRenderSelect();try{kwLiveStatus();}catch(e){}}
   const _tbc=document.getElementById('tb-court');if(_tbc)_tbc.style.visibility=(name==='matchload')?'hidden':'visible';
   if(name==='result'){renderResultScreen();}
@@ -4554,12 +4604,18 @@ function kwLiveOnTimeUp(reason){
   // 時間切れ・強制終了: 得点で勝敗（同点は引き分け。あとで判定勝ちを押せば同じ行が更新される）
   const rt=tot('r'), bt=tot('b');
   const w=rt>bt?'red':bt>rt?'blue':'draw';
-  kwLiveQueue(kwLiveBuildRow(w, reason||''));
+  const row=kwLiveBuildRow(w, reason||'');
+  try{ mqOnResult(row); }catch(e){ console.warn('[mq]',e); }   // v1.30 試合順
+  kwLiveQueue(row);
 }
 function kwLiveQueue(row){
   if(!row||!row.match_key) return;
   if(!kwLiveEnabled()) return;
   if(kwKataModeNow() && !row.blue_name) return;   // 形1名は勝敗がないので送らない
+  kwLiveQueueRow(row);
+}
+function kwLiveQueueRow(row){   // v1.30 試合をしない不戦勝の行も送れるように分けた
+  if(!kwLiveEnabled()) return;
   const o=kwLivePending(); o[row.match_key]=row; kwLiveSavePending(o);
   kwLiveFlush({silent:true});
 }
@@ -4709,6 +4765,7 @@ function impSaveData(){
     localStorage.setItem('karate_eventInfo',JSON.stringify(_impEventInfo));
     impUpdateSummary();
     impLog('ok',`✅ ${_impPlayers.length}名 保存完了`);
+    if(window._mqPending){ const _d=window._mqPending; window._mqPending=null; if(String(_d.event.tournamentId)===String(_impEventInfo.tournamentId||'')){ mqCommit(_d); impLog('ok','試合順を保存しました'); } }   // v1.30
     {const _tn=String((_impEventInfo.tournament||(_impPlayers[0]&&_impPlayers[0].tournament)||'')).trim();
      if(_tn)kwArchSave(_tn,kwStripDob(_impPlayers),_impEventInfo);
      // v1.19 出場選手をサーバー送信の待ちに入れ、ログイン済みならその場で送る
@@ -4770,7 +4827,11 @@ async function kwServerImport(){
     impLog('ok','サーバーから '+_impPlayers.length+'件 読み込み完了（選手 '+(sm.players||0)+'名・表に入っている '+(sm.placed||0)+'件）');
     if((sm.events||0)>(sm.placed||0)) impLog('warn','トーナメント表にまだ入っていない種目の行が '+((sm.events||0)-(sm.placed||0))+'件あります（コートは空欄）');
     if(sm.no_court) impLog('warn','コートが割り当てられていないブロックの選手が '+sm.no_court+'件あります');
-    impLog('warn','準決勝・決勝は別のブロックの選手と当たります。選手選択でコートの絞り込みを外し、クラスで選んでください');
+    impLog('warn','「選手選択」で準決勝・決勝を選ぶときは、コートの絞り込みを外し、クラスで選んでください（「試合順」なら自動で入ります）');
+    // v1.30 試合順（コートごとの試合の並び）も一緒に読む。保存を押したときに入れ替える
+    window._mqPending=null;
+    try{ window._mqPending=await mqFetch(sb,t.id,null); impLog('ok','試合順も読み込みました（保存すると「試合順」で使えます）'); }
+    catch(e2){ impLog('warn','試合順は読み込めませんでした: '+String(e2&&e2.message||e2).slice(0,100)+'。選手データはそのまま使えます'); }
     impLog('ok','内容を確かめて「💾 localStorageに保存」を押してください');
     impUpdateSummary();impUpdateFilters();impRenderTable();
     document.getElementById('imp-section-table').style.display='';
@@ -5285,9 +5346,851 @@ function mlLaunch(){
   doLoad();
 }
 
+// ══ v1.30 試合順（そのコートの次の試合） ══
+//   サーバーの関数 kw_timer_matches（kw_timer_v2.sql）から、トーナメント表・コート割当・結果を読み、
+//   KQ（下の計算部分）で、選んだコートの試合を進行表の順に並べる。
+//   端末に保存するので、読み込んだあとは通信が切れても自分のコートの試合は進められる（ほかのコートの結果は、つながったときに入る）。
+const MQ_KEY='kw_mq_data', MQ_COURT='kw_mq_court';
+let _mq={data:null,local:null,view:null,sel:null,cur:null,want:null,busy:false,at:0,err:''};
+window._mqRest=false; window._mqPending=null;
+function mqJson(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+function mqLocalKey(){ return 'kw_mq_local_'+_mq.data.event.tournamentId; }
+function mqSaveLocal(){ try{ localStorage.setItem(mqLocalKey(),JSON.stringify(_mq.local)); }catch(e){} }
+function mqSaveData(){ try{ localStorage.setItem(MQ_KEY,JSON.stringify(_mq.data)); return true; }catch(e){ toast('⚠ 端末の空きが足りず、試合順を保存できませんでした','w'); return false; } }
+function mqCommit(d){   // 読み込んだデータを使い始める
+  _mq.data=d; _mq.local=mqJson(mqLocalKey())||{res:{},moves:{},swaps:{},last:null};
+  mqSaveData(); mqBuild();
+}
+function mqInit(){ const d=mqJson(MQ_KEY); if(d&&d.event&&d.classes){ _mq.data=d; _mq.local=mqJson(mqLocalKey())||{res:{},moves:{},swaps:{},last:null}; try{ mqBuild(); }catch(e){ console.warn('[mq]',e); } } mqTop(); }
+function mqBuild(){
+  const L=_mq.local;
+  _mq.view=KQ.build(_mq.data,function(id){ return KQ.mergeResults((_mq.data.results||{})[id],L.res[id]); },{moves:L.moves});
+  mqTop();
+}
+function mqCourt(){
+  if(!_mq.view) return '';
+  const codes=[..._mq.view.courts.keys()]; let c=''; try{ c=localStorage.getItem(MQ_COURT)||''; }catch(e){}
+  return codes.indexOf(c)>=0?c:(codes.length===1?codes[0]:'');
+}
+function mqList(){ const c=mqCourt(); return c?(_mq.view.courts.get(c)||[]):[]; }
+function mqFind(id){ if(!_mq.view||!id) return null; for(const l of _mq.view.courts.values()){ const m=l.find(function(x){return x.id===id;}); if(m) return m; } return null; }
+function mqSides(m){ const sw=!!_mq.local.swaps[m.id]; return {red:sw?m.b:m.a, blue:sw?m.a:m.b, rp:sw?m.pb:m.pa, bp:sw?m.pa:m.pb}; }
+function mqNextMatch(){ const cur=_mq.cur&&_mq.cur.id; return KQ.next(mqList(),cur&&mqLoaded()?cur:null)||KQ.next(mqList()); }
+function mqLoaded(){ const m=_mq.cur&&mqFind(_mq.cur.id); return !!(m&&m.state!=='done'); }
+
+// ── サーバーから読む ──
+async function mqClient(silent){
+  const f=window.kwSbClient||window.KW_SB; if(typeof f!=='function') throw new Error('サーバー接続が初期化されていません');
+  const sb=f(); let s=(await sb.auth.getSession()).data.session;
+  if(!s){ if(silent) return null; if(!(await window.kwEnsureVideoUploadLogin())) return null; }
+  return sb;
+}
+async function mqFetch(sb,tid,rev){
+  const r=await sb.rpc('kw_timer_matches',{p_tournament:tid,p_rev:rev||null});
+  if(r.error){ const m=String(r.error.message||''); throw new Error(r.error.code==='PGRST202'||/Could not find the function/i.test(m)?'サーバーに kw_timer_v2.sql が入っていません':m); }
+  if(!r.data||!r.data.ok) throw new Error(r.data&&r.data.code==='forbidden'?'この大会を見る権限がありません（大会事務局か運営のアカウントでログインしてください）':'読み込めませんでした'+(r.data&&r.data.code?'（'+r.data.code+'）':''));
+  return r.data;
+}
+// 結果を読み直す。表やコート割当が変わっていれば、並びも新しくする
+async function mqRefresh(silent){
+  if(!_mq.data||_mq.busy) return;
+  if(!navigator.onLine){ _mq.err='ネットにつながっていません'; if(!silent) toast('ネットにつながっていません。つながると、ほかのコートの結果が入ります','w'); mqRender(); return; }
+  _mq.busy=true;
+  try{
+    const sb=await mqClient(silent); if(!sb){ _mq.err='ログインしていません'; return; }
+    const tid=_mq.data.event.tournamentId, d=await mqFetch(sb,tid,_mq.data.rev);
+    if(!_mq.data||_mq.data.event.tournamentId!==tid) return;
+    if(d.classes){ mqCommit(d); if(silent) toast('トーナメント表かコート割当が変わったため、試合順を新しくしました'); }
+    else { _mq.data.results=d.results||{}; _mq.data.at=d.at; mqSaveData(); mqBuild(); }
+    _mq.at=Date.now(); _mq.err=''; if(!silent) toast('試合順を更新しました');
+  }catch(e){ _mq.err=String(e&&e.message||e).slice(0,120); if(!silent) toast('⚠ '+_mq.err,'w'); }
+  finally{ _mq.busy=false; mqRender(); }
+}
+// 大会を選んで読み込む（選手データの取り込みとは別に、試合順だけを読む）
+async function mqImport(){
+  if(!navigator.onLine){ toast('ネットにつながっていません。試合順は、会場に入る前など、つながる所で読み込んでください','w'); return; }
+  if(_mq.busy) return; _mq.busy=true; mqRender();
+  try{
+    const sb=await mqClient(false); if(!sb) return;
+    const r=await sb.rpc('kw_timer_tournaments'); if(r.error||!r.data||!r.data.ok) throw new Error('大会の一覧を読めませんでした');
+    const list=r.data.tournaments||[]; if(!list.length) throw new Error('このアカウントで読める大会がありません');
+    const t=list.length===1?list[0]:await kwPickTournament(list); if(!t) return;
+    mqCommit(await mqFetch(sb,t.id,null)); _mq.cur=null; _mq.sel=null; _mq.at=Date.now(); _mq.err='';
+    toast('「'+(_mq.data.event.tournament||t.name)+'」の試合順を読み込みました');
+  }catch(e){ _mq.err=String(e&&e.message||e).slice(0,120); toast('⚠ '+_mq.err,'w'); }
+  finally{ _mq.busy=false; mqRender(); }
+}
+// 計時中は端末に負荷をかけないよう、読みに行かない
+setInterval(function(){ if(_mq.data&&!T.run&&mqCourt()&&navigator.onLine&&!document.hidden) mqRefresh(true); },30000);
+window.addEventListener('online',function(){ if(!T.run) mqRefresh(true); });
+
+// ── 試合を得点画面へ入れる ──
+function mqNext(){
+  if(!_mq.data||!mqCourt()){ sw('queue',null); return; }
+  if(T.run){ toast('⚠ 計時中です。停止してから押してください','w'); return; }
+  const cur=_mq.cur&&mqFind(_mq.cur.id), n=mqNextMatch();
+  if(cur&&cur.state!=='done'){
+    if(!n||n.id===cur.id){ toast('いまの試合の勝敗を決めてから、次へ進んでください。棄権や後回しは「試合順」でできます','w'); return; }
+    const s=mqSides(cur);
+    sov('いまの試合の勝敗が決まっていません。\n赤 '+mqName(s.rp)+' 対 青 '+mqName(s.bp)+'\n\nこの試合を残したまま、次の試合へ進みますか？',function(){ setTimeout(function(){mqLoad(n.id);},0); },'次の試合へ進む');
+    return;
+  }
+  if(!n){ sw('queue',null); toast(mqList().some(function(m){return m.state==='wait';})?'選手のそろった試合がありません。前の試合の結果を待っています':'このコートの試合はすべて終わりました'); return; }
+  mqLoad(n.id);
+}
+function mqName(p){ return p?p.name:'—'; }
+function mqLoad(id){
+  const m=mqFind(id); if(!m||!m.a.e||!m.b.e) return;
+  if(T.run){ toast('⚠ 計時中です。停止してから選んでください','w'); return; }
+  const s=mqSides(m), R=s.rp, B=s.bp, set=function(i,v){ const el=document.getElementById(i); if(el) el.value=v||''; };
+  if(!R||!B) return;
+  const num=(parseInt(localStorage.getItem('kw_last_match_num')||'0')||0)+1, mid='M'+String(num).padStart(4,'0');
+  try{ localStorage.setItem('kw_last_match_num',String(num)); }catch(e){}
+  set('i-tn',_mq.data.event.tournament); set('i-m',mid); set('i-ct',m.court); set('i-cl',m.clsName); set('i-ev','');
+  set('i-r',R.name); set('i-b',B.name); set('i-r-bib',R.bib); set('i-b-bib',B.bib); set('i-r-furi',R.yomi); set('i-b-furi',B.yomi); set('i-r-club',R.club); set('i-b-club',B.club);
+  _syncTimeSelects(cfg.it); set('i-t',String(cfg.it));
+  window._kwKataModeNext=m.kata;
+  loadBuz().catch(function(){});
+  _mlRed=null;_mlBlue=null; mlUpdateSlot('red',null); mlUpdateSlot('blue',null);
+  _mlMatchRed=R; _mlMatchBlue=B; _mlLastAutoLoserKey=null;   // 勝敗が決まったら、選手選択の一覧にも敗退の印を付ける
+  ivClose();
+  _mq.want={id:m.id,cls:m.cls,r:s.red.e,b:s.blue.e};
+  doLoad();
+  mqRestCheck(R,B);
+}
+// すぐ前の試合に出た選手が続けて出るときは、勝敗が決まってから1分たつまで休憩を出す
+function mqRestCheck(R,B){
+  const l=_mq.local.last; if(!l) return;
+  const left=60-Math.floor((Date.now()-l.at)/1000), who=[R,B].filter(function(p){return l.ents.indexOf(p.n)>=0;});
+  if(!who.length||left<=0||left>60) return;
+  ivStart(left); window._mqRest=true;
+  const lb=document.getElementById('iv-label'); if(lb) lb.textContent=who.map(mqName).join('・')+' 選手　続けての試合のため休憩';
+}
+// 得点画面に入った試合が、試合順のどれにあたるかを決める（選手選択・手入力で入れた試合も、氏名とクラスで見つける）
+function mqOnLoad(){
+  const w=_mq.want; _mq.want=null; _mq.cur=null;
+  if(!_mq.view) return;
+  if(w){ _mq.cur=w; mqTop(); return; }
+  const kata=kwKataModeNow(), nm=function(v){ return String(v||'').normalize('NFKC').replace(/\s+/g,''); }, rn=nm(T.rn), bn=nm(T.bn), hit=[];
+  _mq.view.courts.forEach(function(l){ l.forEach(function(m){
+    if(m.state!=='ready'||m.kata!==kata||m.clsName!==T.cls) return;
+    if(nm(m.pa.name)===rn&&nm(m.pb.name)===bn) hit.push({id:m.id,cls:m.cls,r:m.a.e,b:m.b.e});
+    else if(nm(m.pa.name)===bn&&nm(m.pb.name)===rn) hit.push({id:m.id,cls:m.cls,r:m.b.e,b:m.a.e});
+  }); });
+  if(hit.length===1) _mq.cur=hit[0];
+  mqTop();
+}
+// ── 勝敗 ──
+function mqPut(cls,a,b,rec){ const L=_mq.local; if(!L.res[cls]) L.res[cls]={}; L.res[cls][KQ.pk(a,b)]=Object.assign({a:a,b:b,at:new Date().toISOString()},rec); mqSaveLocal(); mqBuild(); }
+function mqEnts(ids){ const by=new Map(_mq.data.players.map(function(p){return [p.e,p.n];})); return ids.map(function(e){return by.get(e);}); }
+function mqOnResult(row){   // 勝敗の確定・時間切れ（速報に送る行と同じ内容）
+  const c=_mq.cur; if(!c||!_mq.data) return;
+  mqPut(c.cls,c.r,c.b,{sa:row.red_score,sb:row.blue_score,w:row.winner==='red'?c.r:row.winner==='blue'?c.b:null,reason:row.reason||'',key:row.match_key});
+  _mq.local.last={ents:mqEnts([c.r,c.b]),at:Date.now()}; mqSaveLocal();
+  mqRender(); setTimeout(function(){ if(!T.run) mqRefresh(true); },4000);
+}
+function mqOnCancel(){ const c=_mq.cur; if(!c||!_mq.data) return; mqPut(c.cls,c.r,c.b,{del:true}); mqRender(); }
+// 欠場・棄権: 試合をせずに相手を進める。速報にも「勝ち（相手棄権）」で送る
+function mqForfeit(id,side){
+  const m=mqFind(id); if(!m||m.state!=='ready') return;
+  if(T.run&&_mq.cur&&_mq.cur.id===id){ toast('⚠ この試合は計時中です','w'); return; }
+  const s=mqSides(m), out=side==='red'?s.rp:s.bp, win=side==='red'?s.bp:s.rp, ws=side==='red'?'blue':'red', jp=function(x){return x==='red'?'赤':'青';};
+  sov(jp(side)+' '+out.name+' 選手の欠場・棄権で、\n'+jp(ws)+' '+win.name+' 選手の勝ちにしますか？',function(){
+    const now=new Date().toISOString(), key=now+'_不戦_'+s.rp.name+'_'+s.bp.name;
+    kwLiveQueueRow({match_key:key,tournament:_mq.data.event.tournament||'大会',cls:m.clsName,court:m.court,red_name:s.rp.name,red_club:s.rp.club,red_bib:s.rp.bib,blue_name:s.bp.name,blue_club:s.bp.club,blue_bib:s.bp.bib,
+      red_score:0,blue_score:0,winner:ws,reason:'勝ち（相手棄権）',kata:!!m.kata,decided_at:now,updated_at:now});
+    _mlLosers.add(mlKey(out)); mlSaveLosers();
+    mqPut(m.cls,s.red.e,s.blue.e,{sa:0,sb:0,w:side==='red'?s.blue.e:s.red.e,reason:'勝ち（相手棄権）',key:key});
+    if(_mq.cur&&_mq.cur.id===id) _mq.cur=null;
+    _mq.sel=null; mqRender(); toast(win.name+' 選手が次へ進みます');
+  },'勝ちにする');
+}
+function mqUndo(id){
+  const m=mqFind(id); if(!m||m.state!=='done') return;
+  if(T.finByWin&&_mq.cur&&_mq.cur.id===id){ sov('この試合の勝敗を取り消しますか？\n得点画面で続きから直せます。',function(){ cancelWin(); sw('match',null); },'取り消す'); return; }
+  const rec=(_mq.local.res[m.cls]||{})[KQ.pk(m.a.e,m.b.e)]; if(!rec||rec.del) return;
+  sov('この試合の勝敗を取り消しますか？\n'+mqName(m.pa)+' 対 '+mqName(m.pb)+'\n\n次の回戦に進んだ選手の名前も消えます。',function(){
+    if(rec.key) kwLiveDelete(rec.key);
+    [m.pa,m.pb].forEach(function(p){ _mlLosers.delete(mlKey(p)); }); mlSaveLosers();
+    mqPut(m.cls,m.a.e,m.b.e,{del:true}); _mq.sel=id; mqRender();
+  },'取り消す');
+}
+function mqDefer(id){
+  const c=mqCourt(), after=KQ.afterOf(mqList(),id);
+  if(!after){ toast('このあとに、選手のそろった試合がありません','w'); return; }
+  const mv=_mq.local.moves; (mv[c]=mv[c]||[]).push({id:id,after:after}); mqSaveLocal(); mqBuild(); _mq.sel=null; mqRender(); toast('1つ後の試合のあとに回しました');
+}
+function mqSwap(id){ const s=_mq.local.swaps; if(s[id]) delete s[id]; else s[id]=1; mqSaveLocal(); mqTop(); mqRender(); }
+function mqSetCourt(c){ try{ localStorage.setItem(MQ_COURT,c); }catch(e){} _mq.sel=null; mqTop(); mqRender(); mqRefresh(true); }
+function mqSel(id){ _mq.sel=_mq.sel===id?null:id; mqRender(true); }
+
+// ── 表示 ──
+function mqTop(){   // 上のバー: 次の試合の選手
+  const el=document.getElementById('tb-nextinfo'), bt=document.getElementById('tb-next'); if(!el||!bt) return;
+  const c=mqCourt(); bt.style.display=_mq.data?'':'none'; el.textContent='';
+  if(!_mq.data||!c) return;
+  const n=mqNextMatch(), cur=_mq.cur&&_mq.cur.id;
+  if(!n||n.id===cur){ el.textContent=mqList().some(function(m){return m.state==='wait';})?'次: 前の試合の結果待ち':(n?'':'次: なし'); return; }
+  const s=mqSides(n); const r='<b style="color:#ff8a98">赤 '+kwEscHtml(s.rp.name)+'</b>', b='<b style="color:#7cc0ff">青 '+kwEscHtml(s.bp.name)+'</b>';
+  el.innerHTML='次: '+(document.getElementById('root169').classList.contains('flip')?r+' 対 '+b:b+' 対 '+r);
+}
+function mqRender(keep){
+  const root=document.getElementById('mq-body'); if(!root||!document.getElementById('screen-queue').classList.contains('on')) return;
+  const e=kwEscHtml, st=document.getElementById('mq-state'), cs=document.getElementById('mq-court');
+  document.getElementById('mq-reload').style.display=_mq.data?'':'none';
+  document.getElementById('mq-tn').textContent=_mq.data?_mq.data.event.tournament:'';
+  if(!_mq.data){ cs.innerHTML='<option value="">—</option>'; st.textContent=''; root.innerHTML='<div class="mq-empty"><b>試合順がまだ入っていません</b><br>「☁ 大会を選んで読み込む」を押すと、編成画面のトーナメント表と進行表から、コートごとの試合順が入ります。<br>会場でネットが使えないときは、前もって、つながる所で読み込んでおいてください。</div>'; return; }
+  const c=mqCourt(), list=mqList();
+  cs.innerHTML='<option value="">選んでください</option>'+[..._mq.view.courts.keys()].map(function(k){return '<option value="'+e(k)+'"'+(k===c?' selected':'')+'>'+e(k)+' コート</option>';}).join('');
+  const pend=Object.keys(kwLivePending()).length, done=list.filter(function(m){return m.state==='done';}).length;
+  st.innerHTML=(c?'<b>残り '+(list.length-done)+' 試合</b>（全 '+list.length+'）　':'')+(_mq.busy?'読み込み中…':_mq.err?'<span class="ng">⚠ '+e(_mq.err)+'</span>':navigator.onLine?'結果 '+new Date(_mq.data.at||Date.now()).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+' 現在':'<span class="ng">📴 オフライン</span>')+(pend?'　送信待ち '+pend+'件':'');
+  if(!c){ root.innerHTML='<div class="mq-empty"><b>上の「コート」で、このパソコンのコートを選んでください</b><br>一度選べば、次からは同じコートが開きます。</div>'; return; }
+  let h='';
+  if(_mq.view.noCourt.length) h+='<div class="mq-warn">コートの決まっていないクラスがあり、試合順に入っていません: '+_mq.view.noCourt.map(e).join('、')+'（編成画面の「5 コート」で割り当ててください）</div>';
+  if(!list.length){ root.innerHTML=h+'<div class="mq-empty">このコートの試合はありません。</div>'; return; }
+  const n=KQ.next(list), sel=_mq.sel&&list.some(function(m){return m.id===_mq.sel;})?_mq.sel:(n&&n.id), curId=mqLoaded()?_mq.cur.id:null;
+  const canUndo=function(m){ const r=(_mq.local.res[m.cls]||{})[KQ.pk(m.a.e,m.b.e)]; return !!(r&&!r.del&&m.res&&m.res.src==='local'); };
+  let g='';
+  list.forEach(function(m,i){
+    const k=m.cls+'|'+m.head+'|'+m.round;
+    if(k!==g){ g=k; h+='<div class="mq-h"><span class="ev'+(m.kata?' kata':'')+'">'+(m.kata?'形':'組手')+'</span>'+e(m.clsName)+(m.head?'　'+e(m.head):'')+(m.kind==='rep'?'':'　'+e(m.round))+'</div>'; }
+    const s=mqSides(m), nm=function(p,o){ return p?'<i>'+e(p.bib||'')+'</i><b>'+e(p.name)+'</b><small>'+e(p.club)+'</small>':'<em>（'+e(o.from||'未定')+'）</em>'; };
+    const rw=m.w&&m.w===s.red.e, bw=m.w&&m.w===s.blue.e, sw_=!!_mq.local.swaps[m.id];
+    const flip=document.getElementById('root169').classList.contains('flip');   // 得点画面と同じ並び（ふだんは左が青、左右反転で左が赤）
+    const rs=m.res?(sw_?m.res.sb:m.res.sa):'', bs=m.res?(sw_?m.res.sa:m.res.sb):'', sc=m.res?(flip?rs+' - '+bs:bs+' - '+rs):'対';
+    const red='<div class="p r'+(rw?' w':bw?' l':'')+'">'+nm(s.rp,s.red)+'</div>', blue='<div class="p b'+(bw?' w':rw?' l':'')+'">'+nm(s.bp,s.blue)+'</div>';
+    const tag=m.id===curId?'<span class="tg now">試合中</span>':m.state==='done'?'<span class="tg">終了</span>':n&&m.id===n.id?'<span class="tg next">次</span>':m.moved?'<span class="tg mv">後回し</span>':m.state==='wait'?'<span class="tg">待ち</span>':'';
+    h+='<div class="mq-r '+m.state+(m.id===sel?' sel':'')+(m.id===curId?' now':'')+'" data-id="'+e(m.id)+'" onclick="mqSel(this.dataset.id)"><div class="no">'+(i+1)+'</div><div class="lb">'+e(m.label.replace(m.round,'').trim()||m.round)+'</div>'
+      +(flip?red:blue)+'<div class="mqsc">'+sc+(m.res&&/棄権|反則|判定/.test(m.res.reason)?'<small>'+e(m.res.reason.replace(/^勝ち（(.*)）$/,'$1'))+'</small>':m.res&&!m.w?'<small>勝敗なし</small>':'')+'</div>'+(flip?blue:red)+'<div class="tgs">'+tag+'</div>';
+    if(m.id===sel){
+      const b=function(cls,fn,t){ return '<button class="'+cls+'" onclick="event.stopPropagation();'+fn+'">'+t+'</button>'; }, id="this.closest('.mq-r').dataset.id";
+      if(m.state==='ready') h+='<div class="act">'+(m.id===curId?b('go',"sw('match',null)",'得点画面へ戻る'):b('go','mqPick('+id+')','▶ この試合を始める'))+b('','mqDefer('+id+')','後に回す')+[b('blue','mqForfeit('+id+",'blue')",'青が欠場・棄権'),b('red','mqForfeit('+id+",'red')",'赤が欠場・棄権')][flip?'reverse':'slice']().join('')+(m.id===curId?'':b('','mqSwap('+id+')','⇄ 赤と青を入れ替え'))+'</div>';
+      else if(m.state==='done'&&canUndo(m)) h+='<div class="act">'+b('','mqUndo('+id+')','↩ 勝敗を取り消す')+'</div>';
+    }
+    h+='</div>';
+  });
+  const top=root.scrollTop; root.innerHTML=h; root.scrollTop=top;
+  if(!keep){ const t=root.querySelector('.mq-r.now')||root.querySelector('.mq-r.sel'); if(t) root.scrollTop=Math.max(0,t.offsetTop-root.offsetTop-150); }
+}
+function mqPick(id){
+  const cur=_mq.cur&&mqFind(_mq.cur.id);
+  if(cur&&cur.state!=='done'&&cur.id!==id&&T.status!=='Ready'){ sov('いまの試合の勝敗が決まっていません。\n残したまま、選んだ試合を始めますか？',function(){ setTimeout(function(){mqLoad(id);},0); },'この試合を始める'); return; }
+  mqLoad(id);
+}
+const KQ=(function(){
+// 次の <core> と <sched> は、編成画面（admin-bracket.html）と同じもの。直すときは両方を直す
+// <core> ── トーナメント表の計算（画面とは切り離してある）──────────────
+// 枠の番号は 0 始まり。クラス全体を「ブロック数 × S 枠」の1本のトーナメントとして扱う。
+const KB = (() => {
+  const pow2 = (n) => { let s = 1; while (s < n) s *= 2; return s; };
+  // 枠 → 強さの順位（1 が最上段、2 が最下段、3 が下半分の上端、4 が上半分の下端 …）
+  function seedOrder(n) {
+    let a = [1];
+    while (a.length < n) { const m = a.length * 2, b = []; a.forEach((x, i) => { if (i % 2 === 0) b.push(x, m + 1 - x); else b.push(m + 1 - x, x); }); a = b; }
+    return a;
+  }
+  // 2つの枠が当たる回戦（1 = 1回戦）
+  const meet = (g1, g2) => 32 - Math.clz32(g1 ^ g2);
+  // 表の形。B ブロック、各ブロック R 行。行数が 2・4・8… でないときは、順位の高い枠から1回戦を免除する
+  function layout(B, R) {
+    const S = pow2(R), G = seedOrder(B * S), blocks = [];
+    for (let b = 0; b < B; b++) {
+      const base = b * S, order = []; for (let i = 0; i < S; i++) order.push(base + i);
+      order.sort((x, y) => G[x] - G[y]);
+      const gone = new Set(); order.slice(0, S - R).forEach((g) => gone.add(g ^ 1));
+      const slots = []; for (let i = 0; i < S; i++) if (!gone.has(base + i)) slots.push(base + i);
+      const lineOf = new Map(slots.map((g, i) => [g, i + 1]));
+      // 空き行を置く順番: 順位の高い枠の「最初の相手」になる行から
+      const empty = [], push = (g) => { const l = lineOf.get(g); if (l && !empty.includes(l)) empty.push(l); };
+      order.forEach((g) => {
+        if (!lineOf.has(g)) return;
+        if (lineOf.has(g ^ 1)) { push(g ^ 1); return; }
+        const pair = g >> 1, sib = pair ^ 1; push(sib > pair ? sib * 2 : sib * 2 + 1);
+      });
+      order.slice().reverse().forEach(push);
+      blocks.push({ slots, lineOf, empty });
+    }
+    const slotOfSeed = new Map(); G.forEach((rank, g) => slotOfSeed.set(rank, g));
+    return { B, R, S, G, blocks, slotOfSeed,
+      at: (b, l) => blocks[b].slots[l - 1],
+      where: (g) => { const b = Math.floor(g / S), l = blocks[b].lineOf.get(g); return l ? { b, l } : null; } };
+  }
+  // 各ブロックの人数（ほぼ同じにする。余りは A から）
+  function caps(n, B) { const base = Math.floor(n / B), ex = n % B, a = []; for (let b = 0; b < B; b++) a.push(base + (b < ex ? 1 : 0)); return a; }
+  const key = (b, l) => b + ':' + l;
+  // 1通りの並びを作る
+  function placeOnce(players, B, R, keep, rnd) {
+    const L = layout(B, R), out = new Map(), gOf = new Map(), ids = new Set(players.map((p) => p.id));
+    const put = (b, l, id) => { out.set(key(b, l), id); gOf.set(id, L.at(b, l)); };
+    (keep || new Map()).forEach((id, k) => { const [b, l] = k.split(':').map(Number); if (ids.has(id) && b < B && l <= R && !gOf.has(id)) put(b, l, id); });
+    // シードは決まった位置へ
+    players.filter((p) => p.seed && !gOf.has(p.id)).sort((a, b) => a.seed - b.seed).forEach((p) => {
+      const g = L.slotOfSeed.get(p.seed), w = g == null ? null : L.where(g);
+      if (w && !out.has(key(w.b, w.l))) put(w.b, w.l, p.id);
+    });
+    const cap = caps(players.length, B), used = cap.map(() => 0);
+    out.forEach((id, k) => { used[Number(k.split(':')[0])]++; });
+    for (let b = 0; b < B; b++) cap[b] = Math.max(cap[b], used[b]);
+    // 空けておく行
+    const hold = new Set();
+    for (let b = 0; b < B; b++) { let need = R - cap[b]; for (const l of L.blocks[b].empty) { if (need <= 0) break; if (!out.has(key(b, l))) { hold.add(key(b, l)); need--; } } }
+    // 残りの選手: 人数の多い道場から。道場の中は無作為
+    const size = new Map(); players.forEach((p) => size.set(p.dojo, (size.get(p.dojo) || 0) + 1));
+    const rest = players.filter((p) => !gOf.has(p.id)).map((p) => ({ p, r: rnd() }))
+      .sort((a, b) => (size.get(b.p.dojo) - size.get(a.p.dojo)) || String(a.p.dojo).localeCompare(String(b.p.dojo)) || a.r - b.r).map((x) => x.p);
+    const mates = new Map(); players.forEach((p) => { if (gOf.has(p.id)) { if (!mates.has(p.dojo)) mates.set(p.dojo, []); mates.get(p.dojo).push(gOf.get(p.id)); } });
+    for (const p of rest) {
+      let cands = [];
+      const collect = (strict) => { for (let b = 0; b < B; b++) { if (strict && used[b] >= cap[b]) continue; for (let l = 1; l <= R; l++) { const k = key(b, l); if (!out.has(k) && (!strict || !hold.has(k))) cands.push({ b, l, g: L.at(b, l) }); } } };
+      collect(true); if (!cands.length) collect(false);
+      if (!cands.length) break;   // 行が足りない（呼び出し側で未配置として扱う）
+      const ms = mates.get(p.dojo) || [];
+      let best = [], bs = -1;
+      for (const c of cands) {
+        const far = ms.length ? Math.min(...ms.map((g) => meet(g, c.g))) : 99;            // 同じ道場と当たる回戦（遅いほどよい）
+        const score = far * 1000 + Math.round(100 * (cap[c.b] - used[c.b]) / Math.max(cap[c.b], 1)); // 同点なら空きの多いブロック
+        if (score > bs) { bs = score; best = [c]; } else if (score === bs) best.push(c);
+      }
+      const c = best[Math.floor(rnd() * best.length)];
+      put(c.b, c.l, p.id); used[c.b]++;
+      if (!mates.has(p.dojo)) mates.set(p.dojo, []); mates.get(p.dojo).push(c.g);
+    }
+    return out;
+  }
+  // 並びの悪さ。同じ道場の2人が早い回戦で当たるほど大きい（1回戦で当たる組が最も重い）
+  function cost(L, map, dojoOf) {
+    const by = new Map();
+    map.forEach((id, k) => { const d = dojoOf.get(id); if (!d) return; const [b, l] = k.split(':').map(Number); if (!by.has(d)) by.set(d, []); by.get(d).push(L.at(b, l)); });
+    let c = 0;
+    by.forEach((gs) => { for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) c += Math.pow(8, 10 - meet(gs[i], gs[j])); });
+    return c;
+  }
+  // 自動配置。何通りか並べて最もよいものを選び、さらに2人の入れ替えで良くなるところを直す
+  //   players: [{id, dojo, seed}]、keep: 固定した選手 Map("b:l" → id)。戻り値は Map("b:l" → id)
+  function autoPlace(players, B, R, keep, rnd, tries) {
+    rnd = rnd || Math.random;
+    const L = layout(B, R), dojoOf = new Map(players.map((p) => [p.id, p.dojo]));
+    let best = null, bc = Infinity;
+    for (let t = 0; t < (tries || 24); t++) { const m = placeOnce(players, B, R, keep, rnd), c = cost(L, m, dojoOf); if (c < bc) { bc = c; best = m; } if (c === 0) break; }
+    // 動かしてよいのは、固定していない選手と、シードの位置にいない選手
+    const fixed = new Set(); (keep || new Map()).forEach((id) => fixed.add(id));
+    players.forEach((p) => { if (!p.seed) return; const g = L.slotOfSeed.get(p.seed), w = g == null ? null : L.where(g); if (w && best.get(key(w.b, w.l)) === p.id) fixed.add(p.id); });
+    for (let pass = 0; pass < 60 && bc > 0; pass++) {
+      const ks = [...best.keys()].filter((k) => !fixed.has(best.get(k)));
+      let gain = 0, sw = null;
+      for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
+        const a = best.get(ks[i]), b = best.get(ks[j]); if (dojoOf.get(a) === dojoOf.get(b)) continue;
+        best.set(ks[i], b); best.set(ks[j], a);
+        const c = cost(L, best, dojoOf); if (bc - c > gain) { gain = bc - c; sw = [ks[i], ks[j]]; }
+        best.set(ks[i], a); best.set(ks[j], b);
+      }
+      if (!sw) break;
+      const a = best.get(sw[0]), b = best.get(sw[1]); best.set(sw[0], b); best.set(sw[1], a); bc -= gain;
+    }
+    return best;
+  }
+  // ブロックの線を描くための木。戻り値: {root, matches:[{no, level, y, a, b}]}（y は行の番号で表す）
+  function tree(L, b) {
+    const blk = L.blocks[b], base = b * L.S, matches = [];
+    const build = (lo, size) => {
+      if (size === 1) { const l = blk.lineOf.get(base + lo); return l ? { level: 0, y: l, line: l } : null; }
+      const a = build(lo, size / 2), c = build(lo + size / 2, size / 2);
+      if (!a) return c; if (!c) return a;
+      const m = { level: Math.log2(size), y: (a.y + c.y) / 2, a, b: c }; matches.push(m); return m;
+    };
+    const root = build(0, L.S);
+    matches.sort((x, y) => x.level - y.level || x.y - y.y).forEach((m, i) => { m.no = i + 1; });
+    return { root, matches };
+  }
+  // 注意の一覧。slots: Map("b:l" → id)、info: Map(id → {dojo, seed, name})
+  function analyze(L, slots, info) {
+    const w = { sameDojo: [], emptyPair: [], seedEarly: [], counts: [] };
+    for (let b = 0; b < L.B; b++) {
+      let n = 0;
+      tree(L, b).matches.filter((m) => m.a.line && m.b.line).forEach((m) => {
+        const x = slots.get(key(b, m.a.line)), y = slots.get(key(b, m.b.line));
+        if (!x && !y) w.emptyPair.push({ b, lines: [m.a.line, m.b.line] });
+        else if (x && y && info.get(x) && info.get(y) && info.get(x).dojo && info.get(x).dojo === info.get(y).dojo) w.sameDojo.push({ b, lines: [m.a.line, m.b.line] });
+      });
+      for (let l = 1; l <= L.R; l++) if (slots.get(key(b, l))) n++;
+      w.counts.push(n);
+    }
+    // シード同士が、決まった位置に置いたときより早く当たる
+    const seeded = []; slots.forEach((id, k) => { const i = info.get(id); if (i && i.seed) { const [b, l] = k.split(':').map(Number); seeded.push({ id, seed: i.seed, g: L.at(b, l), b, l }); } });
+    for (let i = 0; i < seeded.length; i++) for (let j = i + 1; j < seeded.length; j++) {
+      const p = seeded[i], q = seeded[j], gp = L.slotOfSeed.get(p.seed), gq = L.slotOfSeed.get(q.seed);
+      if (gp == null || gq == null || p.seed === q.seed) continue;
+      if (meet(p.g, q.g) < meet(gp, gq)) w.seedEarly.push({ a: p, b: q });
+    }
+    return w;
+  }
+  return { pow2, seedOrder, meet, layout, caps, autoPlace, placeOnce, cost, tree, analyze, key };
+})();
+// </core>
+// <sched> ── コート割当の計算（画面とは切り離してある）──────────────
+// 1ブロック＝1コート。ブロックは別々のコートで同時に進める。準決勝（ブロックの勝者どうし）はブロックのコートで続けて行い、
+// 決勝は、基本はそのクラスの準決勝を行ったコート（A のコート）で行う。敗者復活は、行う大会だけ、敗者復活のコートで準決勝のあとに行う
+const KS = (() => {
+  const pow2 = (n) => { let s = 1; while (s < n) s *= 2; return s; };
+  const log2 = (n) => Math.round(Math.log2(n));
+  // 同じ選手が続けて試合をするときの休憩（秒）
+  const REST = 60;
+  // ブロックの人数（KB.caps と同じ分け方。余りは A から）
+  const caps = (n, B) => { const base = Math.floor(n / B), ex = n % B, a = []; for (let b = 0; b < B; b++) a.push(base + (b < ex ? 1 : 0)); return a; };
+  const per = (event, set) => (event === 'kata' ? set.kata_match_sec : set.kumite_match_sec) + set.change_sec;
+  // クラスの試合の内訳。c = {event, n, B}
+  //   rest[b]・repRest: 続けて試合をする選手の休憩の回数（blocks・rep と同じ区切り。準決勝・決勝の前の休憩は、進行表の計算で入れる）
+  //   blocks[b]: ブロック b のコートで行う試合（ブロック戦＋そのコートで行う準決勝など）、rep: 敗者復活、final: 決勝（決勝用コート）
+  function cost(c, set, rep) {
+    const s = per(c.event, set), B = Math.max(1, c.B || 1), n = c.n || 0;
+    const blocks = new Array(B).fill(0);
+    if (n < 2) return { sec: s, blocks, rest: new Array(B).fill(0), repRest: 0, block: 0, cross: 0, rep: 0, final: 0, total: 0 };
+    const cp = caps(n, B);
+    cp.forEach((x, b) => { blocks[b] = Math.max(0, x - 1); });
+    // ブロックの最後の試合（ブロックの決勝）には、すぐ前の試合の勝者が必ず出る。1ブロックのクラスの決勝は別に数える
+    const rest = cp.map((x) => (B > 1 && x >= 3 ? 1 : 0));
+    let cross = 0;
+    if (B === 1) blocks[0] = Math.max(0, blocks[0] - 1);   // 1ブロックは、ブロックの決勝をクラスの決勝として決勝用コートで行う
+    // ブロックの勝者どうし（決勝の前まで）: 2ブロックずつの組の、前のブロックのコートで行う
+    for (let size = 2; size < B; size *= 2) for (let g = 0; g < B; g += size) { if (cp.slice(g, g + size).filter((x) => x > 0).length >= 2) { blocks[g]++; cross++; } }
+    // 敗者復活: 決勝進出者2人に、準決勝より前の回戦で負けた選手の勝ち抜き。片側 k 人なら k−1 試合、左右の勝者どうしで 1 試合
+    const rounds = log2(pow2(Math.max(...cp))) + log2(B), k = Math.max(0, rounds - 2);
+    const r = rep && k >= 1 ? 2 * k - 1 : 0;
+    // 敗者復活: 片側の勝ち抜きの2試合目からと、左右の勝者どうしの試合は、すぐ前の試合の勝者が出る
+    const repRest = r > 1 ? 2 * (k - 2) + 1 : 0;
+    const block = blocks.reduce((x, y) => x + y, 0) - cross;
+    return { sec: s, blocks, rest, repRest, block, cross, rep: r, final: 1, total: n - 1 + r };
+  }
+  // 自動割当。classes: [{id, event, n, B, order, session}]（order は午前・午後の中の並び）、courts: [{id, venue, is_final}]（並び順）
+  //   opt.kataMode: mixed 組手と混ぜる / first 形を午前の最初にまとめる / court 形は opt.kataCourt で通して行う
+  //   午前・午後ごとに、クラスの並びの順に、空く時刻が早い「並んだコート」へブロックを入れる（4ブロックなら並んだ4面）。
+  //   決勝用のコートもブロック戦に使う（決勝は、その部の試合がすべて終わってから行う）。形を通して行うコートは組手に使わない
+  //   決勝: そのクラスの準決勝を行うコート（A ブロックのコート）。敗者復活: A ブロックのコート
+  //   戻り値: Map(クラス id → {courts: [A のコート, B のコート, …], order, session, final, rep})
+  function autoAssign(classes, courts, set, rep, opt) {
+    opt = opt || {};
+    const out = new Map(); if (!courts.length) return out;
+    const mode = opt.kataMode || 'mixed', kc = mode === 'court' && courts.some((k) => k.id === opt.kataCourt) ? opt.kataCourt : null;
+    let pool = courts.filter((k) => k.id !== kc); if (!pool.length) pool = courts;
+    // 並べ方: first のときは形を午前に入れ、午前の最初に並べる
+    const list0 = classes.map((c) => ({ ...c, s0: c.session || 1, session: mode === 'first' && c.event === 'kata' ? 1 : (c.session || 1) }));
+    // 決勝のコート: そのクラスの準決勝を行うコート（A ブロックのコート。A・B の勝者どうし、A〜D の勝者どうしは A のコートで行う）
+    const pickFinal = (c, t, crt) => (t.final ? crt[0] || null : null);
+    [1, 2].forEach((sess) => {
+      const free = new Map(pool.map((k) => [k.id, 0]));
+      const list = list0.filter((c) => c.session === sess)
+        .sort((a, b) => (mode === 'first' ? (a.event === 'kata' ? 0 : 1) - (b.event === 'kata' ? 0 : 1) : 0) || a.s0 - b.s0 || a.order - b.order);
+      list.forEach((c, idx) => {
+        const t = cost(c, set, rep), B = Math.max(1, c.B || 1);
+        let crt;
+        if (kc && c.event === 'kata') crt = new Array(B).fill(kc);   // 形は形のコートで続けて
+        else {
+          // 同じ会場で並んだ w 面の窓のうち、始められる時刻が最も早いもの
+          let best = null;
+          [...new Set(pool.map((k) => k.venue))].forEach((v) => {
+            const vs = pool.filter((k) => k.venue === v), w = Math.min(B, vs.length);
+            for (let i = 0; i + w <= vs.length; i++) {
+              const win = vs.slice(i, i + w), start = Math.max(...win.map((k) => free.get(k.id)));
+              if (!best || start < best.start) best = { win, start };
+            }
+          });
+          crt = []; for (let b = 0; b < B; b++) crt.push(best.win[b % best.win.length].id);
+          const use = new Map(); crt.forEach((id, b) => use.set(id, (use.get(id) || 0) + t.blocks[b] * t.sec + t.rest[b] * REST));
+          if (rep && t.rep) use.set(crt[0], (use.get(crt[0]) || 0) + t.rep * t.sec + t.repRest * REST);
+          use.forEach((sec, id) => free.set(id, best.start + sec));
+        }
+        out.set(c.id, { courts: crt, order: idx + 1, session: sess, final: pickFinal(c, t, crt), rep: rep && t.rep ? crt[0] : null });
+      });
+    });
+    return out;
+  }
+  // コートごとの合計（秒・試合数）。決勝のコートが未定なら A ブロックのコートで数える
+  function summary(classes, courts, assign, set, rep) {
+    const m = new Map(courts.map((k) => [k.id, { sec: 0, block: 0, rep: 0, final: 0, classes: 0 }]));
+    classes.forEach((c) => {
+      const a = assign.get(c.id); if (!a) return;
+      const t = cost(c, set, rep), seen = new Set();
+      (a.courts || []).forEach((id, b) => { const x = m.get(id); if (!x) return; x.sec += t.blocks[b] * t.sec + t.rest[b] * REST; x.block += t.blocks[b]; if (!seen.has(id)) { seen.add(id); x.classes++; } });
+      const r = m.get(a.rep || (a.courts || [])[0]); if (r && t.rep) { r.sec += t.rep * t.sec + t.repRest * REST; r.rep += t.rep; }
+      const f = m.get(a.final || (a.courts || [])[0]); if (f && t.final) { f.sec += t.sec; f.final += 1; }
+    });
+    return m;
+  }
+  // "09:30" に秒を足した時刻 "11:05"。開始時刻が無ければ null
+  function addTime(hhmm, sec) { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ''); if (!m) return null; const t = +m[1] * 60 + +m[2] + Math.round(sec / 60); return String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+  const dur = (sec) => { const mn = Math.round(sec / 60); return mn < 60 ? mn + '分' : Math.floor(mn / 60) + '時間' + (mn % 60 ? (mn % 60) + '分' : ''); };
+  // ゼッケンの並べ替え用（A2 < A10 < B1、1ブロックは数字だけ）
+  const bibKey = (s) => { const m = /^([A-H]?)(\d+)$/.exec(s || ''); return m ? (m[1] ? m[1].charCodeAt(0) - 64 : 0) * 1000 + +m[2] : 1e9; };
+  // 時刻 "09:20" ⇔ 0時からの秒
+  const toSec = (hhmm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ''); return m ? (+m[1] * 60 + +m[2]) * 60 : null; };
+  const hm = (sec) => { const t = Math.round(sec / 60); return String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  // 試合進行表の時刻を計算する
+  //   cls: [{id, name, event, gender, n, B, session, order, courts: [A, B, …], final, rep,
+  //          startAt: 秒 または null（手で直した開始）, finalAt: 秒 または null（手で動かした決勝の時刻）}]
+  //   opt: {am, pm: 午前・午後の試合開始（秒）、award: 表彰式の長さ（秒）、kataMode, kataCourt,
+  //         kumiteStart: 形を午前の最初にまとめるとき、午前の組手を始める時刻（秒。空なら形が終わりしだい）,
+  //         lunchStart: 昼休みの始まり（秒）。昼休みは lunchStart 〜 pm。そのコートで昼休みにかかるクラス（決勝・表彰式も）は、まるごと昼休みのあとへ回す。
+  //                     手で開始時刻を直したクラスは回さない}
+  //   1) 午前・午後ごとに、順番どおり。クラスのブロックは、それぞれのコートが空きしだい始め、各ブロックのコートで続けて進める
+  //      形を1つのコートで通して行うとき（kataMode = court）は、形のクラスは午前・午後に分けず、午前の開始から続けて行う
+  //   2) ブロックの勝者どうし（準々決勝・準決勝）は、組の前のブロックのコートで、両方のブロックが終わってから
+  //   3) 敗者復活（行う大会）は準決勝のあと、敗者復活のコート（未定なら A のコート）で
+  //   4) 決勝は、クラスごとに、決勝のコート（未定なら A のコート）で。並びは 形 → 組手男子 → 組手女子 … → クラスの順番。
+  //      時刻を手で動かした決勝はその時刻に（そのコートのほかの試合は、その決勝をよけて入る）。
+  //      opt.finalMode = class のときは、形も組手も、そのクラスの試合が終わったらすぐ決勝。
+  //      それ以外（part）: 形の決勝は、その部の形の試合が終わりしだい（組手のクラスとクラスのあいだ）。組手の決勝は、その部の試合がすべて終わってから。形を通して行うときの形の決勝は、形が終わりしだい。最後に表彰式
+  //   戻り値: {items: [{court, start, end, kind: block|semi|rep|final|award, cls, block, label, names, ids, pinned}], starts: Map(クラス → 開始),
+  //            ready: Map(クラス → 決勝の前まで終わる時刻), late: [{cls, at}] 手で直した時刻にはコートが空いていないクラス, ends: {1, 2},
+  //            moved: [クラス] 昼休みにかかるため、昼休みのあとへ回したクラス, lunch: {s, e} または null,
+  //            early: [{label, at, ready}] 試合が終わる前の時刻に動かした決勝}
+  // 形の決勝は、その部の形の試合がすべて終わったら、組手の試合の合間（クラスとクラスのあいだ）に入れる。
+  //   一度計算して形の終わる時刻を出し、そこに形の決勝を置いて（組手はよける）計算し直す。形の終わりが変わらなくなるまで繰り返す
+  function schedule(cls, courts, set, rep, opt) {
+    if (opt.kataMode === 'court' || opt.finalMode === 'class') return schedule1(cls, courts, set, rep, opt);
+    let r = schedule1(cls, courts, set, rep, opt), prev = '';
+    for (let it = 0; it < 5; it++) {
+      const p = kataPins(r, cls, courts, set, rep), key = JSON.stringify([...p]);
+      if (!p.size || key === prev) break;
+      prev = key; r = schedule1(cls, courts, set, rep, { ...opt, kataPins: p });
+    }
+    return r;
+  }
+  function kataPins(r, cls, courts, set, rep) {
+    const known = new Set(courts.map((k) => k.id)), out = new Map(), L = r.lunch;   // out: クラス → {s: 決勝の開始, hold: コートを空けておく始まり}
+    const gend = (g) => (g === '男子' ? 0 : g === '女子' ? 1 : 2);
+    const busy = (court, t) => r.items.find((x) => x.court === court && x.kind !== 'final' && x.kind !== 'award' && x.start < t && t < x.end);
+    [1, 2].forEach((sess) => {
+      const ks = cls.filter((c) => c.event === 'kata' && (c.session || 1) === sess && r.ready.has(c.id));
+      if (!ks.length) return;
+      const kEnd = Math.max(...ks.map((c) => r.ends0.get(c.id)));
+      const byCourt = new Map();
+      ks.filter((c) => c.finalAt == null).forEach((c) => { const fc = known.has(c.final) ? c.final : c.courts[0]; if (!byCourt.has(fc)) byCourt.set(fc, []); byCourt.get(fc).push(c); });
+      byCourt.forEach((g, court) => {
+        g.sort((a, b) => gend(a.gender) - gend(b.gender) || a.order - b.order);
+        let t = kEnd, x;
+        while (true) {   // 組手のクラスの途中なら、そのクラスが終わるまで待つ。昼休みにかかるなら昼休みのあと
+          if ((x = busy(court, t))) { t = x.end; continue; }
+          if (L && t >= L.s && t < L.e) { t = L.e; continue; }
+          break;
+        }
+        g.forEach((c) => {
+          const d = cost(c, set, rep).sec; let s = Math.max(t, r.ready.get(c.id));
+          if (L && s < L.e && s + d > L.s) { s = L.e; if (t < L.e) t = L.e; }   // 昼休みにかかる決勝は、昼休みのあとへ
+          out.set(c.id, { s, hold: t }); t = s + d;
+        });
+      });
+    });
+    return out;
+  }
+  function schedule1(cls, courts, set, rep, opt) {
+    const items = [], starts = new Map(), ready = new Map(), ends0 = new Map(), late = [], ends = {}, known = new Set(courts.map((k) => k.id)), moved = [], early = [];
+    const L = opt.lunchStart != null && opt.pm != null && opt.lunchStart < opt.pm ? { s: opt.lunchStart, e: opt.pm } : null;
+    const hits = (a, b) => !!L && b > L.s && a < L.e;   // 昼休みにかかる
+    const through = opt.kataMode === 'court';
+    const ok = (c) => { const B = Math.max(1, c.B || 1), cs = (c.courts || []).slice(0, B); return cs.length === B && cs.every((id) => known.has(id)) && (c.n || 0) >= 2; };
+    const GORD = { kata: 0, kumite: 1 }, gend = (g) => (g === '男子' ? 0 : g === '女子' ? 1 : 2);
+    const finCourt = (c) => (known.has(c.final) ? c.final : c.courts[0]);
+    const sessOf = (c) => (through && c.event === 'kata' ? 'k' + (c.session || 1) : String(c.session || 1));
+    const gkey = (c) => c.id;   // 決勝はクラスごとに1つの枠（あちこちのコートで行えるように）
+    // 手で動かした決勝: そのまとまりの時刻を先に押さえる（コートごとの「使えない時間」）
+    const res = new Map(), pins = new Map();   // res: コート → [{s, e}]、pins: まとまり → 開始
+    const groupsAll = new Map();
+    cls.filter(ok).forEach((c) => { const k = gkey(c); if (!groupsAll.has(k)) groupsAll.set(k, []); groupsAll.get(k).push(c); });
+    const autoPin = new Set();   // 形の決勝を、形の終わりに置いたもの（手で動かした決勝とは別）
+    groupsAll.forEach((g, k) => {
+      let ps = g.map((c) => c.finalAt).filter((x) => x != null);
+      let hold = null;
+      if (!ps.length && opt.kataPins) { const q = g.map((c) => opt.kataPins.get(c.id)).filter((x) => x != null); ps = q.map((x) => x.s); if (ps.length) { autoPin.add(k); hold = Math.min(...q.map((x) => x.hold)); } }
+      if (!ps.length) return;
+      const dur = g.reduce((x, c) => x + cost(c, set, rep).sec, 0);
+      let s0 = Math.min(...ps); if (hits(s0, s0 + dur)) s0 = L.e;
+      pins.set(k, s0);
+      const court = finCourt(g[0]); if (!res.has(court)) res.set(court, []); res.get(court).push({ s: hold != null ? Math.min(hold, s0) : s0, e: s0 + dur });
+    });
+    // court で s から dur のあいだ、押さえた時間をよけて始められる時刻
+    const fit = (court, s, dur) => {
+      const rs = res.get(court) || []; let moved1 = true;
+      while (moved1) { moved1 = false; for (const r of rs) if (s < r.e && s + dur > r.s) { s = r.e; moved1 = true; } }
+      return s;
+    };
+    // 1つのクラスを、コートの空き free に合わせて入れる。戻り値: 決勝の前まで終わる時刻
+    const place0 = (c, free, base) => {
+      const B = Math.max(1, c.B || 1), cs = c.courts.slice(0, B), t = cost(c, set, rep), cp = caps(c.n, B);
+      cs.forEach((id) => { if (!free.has(id)) free.set(id, base); });
+      const base0 = c.startAt != null ? c.startAt : base, firsts = [];
+      let fin0 = 0;   // 決勝の前の試合が終わる時刻
+      let groups = cp.map((x, b) => {
+        const m = Math.max(0, x - 1 - (B === 1 ? 1 : 0)), dur = m * t.sec + (m ? t.rest[b] * REST : 0);
+        const s0 = m ? fit(cs[b], Math.max(base0, free.get(cs[b])), dur) : Math.max(base0, free.get(cs[b])), e = s0 + dur;
+        if (m) { items.push({ court: cs[b], start: s0, end: e, kind: 'block', cls: c, block: b, n: m }); firsts.push(s0); }
+        free.set(cs[b], Math.max(free.get(cs[b]), e)); fin0 = Math.max(fin0, e); return e + (m ? REST : 0);   // 勝者は1分休んでから次の試合へ
+      });
+      const start = firsts.length ? Math.min(...firsts) : base0;
+      starts.set(c.id, start);
+      if (c.startAt != null && start > c.startAt + 60) late.push({ cls: c, at: start });
+      while (groups.length > 2) {
+        const step = B / groups.length, next = [];
+        for (let i = 0; i < groups.length; i += 2) {
+          const court = cs[i * step], s0 = fit(court, Math.max(groups[i], groups[i + 1], free.get(court)), t.sec), e = s0 + t.sec;
+          items.push({ court, start: s0, end: e, kind: 'semi', cls: c, label: groups.length === 4 ? '準決勝' : '準々決勝', n: 1 });
+          free.set(court, e); fin0 = Math.max(fin0, e); next.push(e + REST);
+        }
+        groups = next;
+      }
+      let done = Math.max(...groups);   // 決勝を始められる時刻（準決勝の勝者は、1分休んでから決勝）
+      if (t.rep) {
+        const court = known.has(c.rep) ? c.rep : cs[0]; if (!free.has(court)) free.set(court, base);
+        const rdur = t.rep * t.sec + t.repRest * REST, s0 = fit(court, Math.max(fin0, free.get(court)), rdur), e = s0 + rdur;
+        items.push({ court, start: s0, end: e, kind: 'rep', cls: c, n: t.rep }); free.set(court, e); fin0 = e; done = Math.max(done, e);
+      }
+      ready.set(c.id, done); ends0.set(c.id, fin0);
+      // 決勝をクラスごとに行うとき: そのクラスの試合が終わったら、すぐ決勝のコートで（時刻を手で動かした決勝は除く）
+      if (opt.finalMode === 'class' && c.finalAt == null) {
+        const court = finCourt(c); if (!free.has(court)) free.set(court, base);
+        const s0 = fit(court, Math.max(done, free.get(court)), t.sec), e = s0 + t.sec;
+        items.push({ court, start: s0, end: e, kind: 'final', n: 1, ids: [c.id], pinned: false,
+          label: (c.event === 'kata' ? '形' : '組手') + (c.gender && c.gender !== '混合' ? c.gender : '') + '決勝', names: [c.name] });
+        free.set(court, Math.max(free.get(court), e));
+        return { c, court, sec: t.sec, done, end: e, key: gkey(c), inline: true };
+      }
+      return { c, court: finCourt(c), sec: t.sec, done, end: fin0, key: gkey(c) };
+    };
+    // 昼休みにかかったら、入れ直して昼休みのあとから始める
+    const place = (c, free, base) => {
+      const snap = new Map(free), n = items.length, nl = late.length;
+      const f = place0(c, free, base);
+      if (!L || c.startAt != null || !items.slice(n).some((it) => hits(it.start, it.end))) return f;
+      items.length = n; late.length = nl; free.clear(); snap.forEach((v, k) => free.set(k, v));
+      moved.push(c);
+      return place0(c, free, Math.max(base, L.e));
+    };
+    // 決勝のまとまりを入れる（all: 入れたクラス、wait: そのクラスの決勝を始められる時刻）
+    const putFinals = (all, free, base) => {
+      [...new Set(all.map((f) => f.court))].forEach((court) => {
+        const grp = new Map();
+        const mine = all.filter((f) => f.court === court), mineIds = new Set(mine.map((f) => f.c.id));
+        mine.filter((f) => !f.inline).forEach((f) => { if (!grp.has(f.key)) grp.set(f.key, []); grp.get(f.key).push(f); });
+        const gs = [...grp.entries()].map(([k, g]) => ({ k, g, wait: Math.max(...g.map((f) => f.wait)), ready: Math.max(...g.map((f) => f.done)), end: Math.max(...g.map((f) => f.end)) }))
+          .sort((a, b) => a.wait - b.wait || GORD[a.g[0].c.event] - GORD[b.g[0].c.event] || gend(a.g[0].c.gender) - gend(b.g[0].c.gender) || a.g[0].c.order - b.g[0].c.order);
+        let cur = free.get(court) == null ? base : free.get(court), last = cur;
+        gs.forEach(({ k, g, wait, ready: rd, end: ed }) => {
+          const dur = g.reduce((x, f) => x + f.sec, 0), c0 = g[0].c, pinned = pins.has(k);
+          let s0;
+          if (pinned) { s0 = pins.get(k); if (s0 < ed && !autoPin.has(k)) early.push({ label: (c0.event === 'kata' ? '形 ' : '') + c0.name, at: s0, ready: rd }); }
+          else { s0 = Math.max(cur, wait, rd); if (hits(s0, s0 + dur)) s0 = Math.max(s0, L.e); s0 = fit(court, s0, dur); cur = s0 + dur; }
+          items.push({ court, start: s0, end: s0 + dur, kind: 'final', n: g.length, ids: g.map((f) => f.c.id), pinned: pinned && !autoPin.has(k),
+            label: (c0.event === 'kata' ? '形' : '組手') + (c0.gender && c0.gender !== '混合' ? c0.gender : '') + '決勝',
+            names: g.slice().sort((a, b) => a.c.order - b.c.order).map((f) => f.c.name) });
+          last = Math.max(last, s0 + dur);
+        });
+        // 表彰式: そのコートの最後の決勝のすぐあと。ほかの試合・昼休みと重なるなら、空いている所まで下げる
+        if (opt.award) {
+          const finEnd = Math.max(...items.filter((x) => x.kind === 'final' && x.court === court && x.ids.some((id) => mineIds.has(id))).map((x) => x.end));
+          let a = finEnd, moved2 = true;
+          while (moved2) {
+            moved2 = false;
+            if (hits(a, a + opt.award)) { a = L.e; moved2 = true; }
+            for (const x of items) if (x.court === court && a < x.end && a + opt.award > x.start) { a = x.end; moved2 = true; }
+            const a2 = fit(court, a, opt.award); if (a2 !== a) { a = a2; moved2 = true; }
+          }
+          items.push({ court, start: a, end: a + opt.award, kind: 'award', label: '表彰式' }); last = Math.max(last, a + opt.award);
+        }
+        free.set(court, Math.max(free.get(court) == null ? base : free.get(court), last));
+      });
+    };
+    // 形を通して行うときは、先に形だけを午前の開始から続けて入れる
+    const kfree = new Map(), kfin = { 1: [], 2: [] };
+    if (through && opt.am != null) {
+      cls.filter((c) => c.event === 'kata' && ok(c)).sort((a, b) => (a.session || 1) - (b.session || 1) || a.order - b.order)
+        .forEach((c) => kfin[c.session || 1].push(place(c, kfree, opt.am)));
+    }
+    const carry = new Map();   // 午前の終わりのコートの空き（午前から回したクラスのあとに午後を続ける）
+    [1, 2].forEach((sess) => {
+      const base = sess === 1 ? opt.am : opt.pm; if (base == null) return;
+      // 形を通して行うコートは、形が終わるまで使えない
+      const free = new Map(courts.map((k) => [k.id, Math.max(base, kfree.has(k.id) ? kfree.get(k.id) : 0, sess === 2 && carry.has(k.id) ? carry.get(k.id) : 0)]));
+      const kbase = sess === 1 && opt.kataMode === 'first' && opt.kumiteStart != null ? Math.max(base, opt.kumiteStart) : base;
+      const fin = cls.filter((c) => (c.session || 1) === sess && ok(c) && !(through && c.event === 'kata'))
+        .sort((a, b) => a.order - b.order).map((c) => place(c, free, c.event === 'kumite' ? kbase : base));
+      // 部の試合がすべて終わった時刻（形を通して行うコートは除く）
+      const partEnd = Math.max(base, ...fin.map((f) => f.end), ...[...free.entries()].filter(([id]) => !kfree.has(id)).map(([, v]) => v));
+      putFinals(fin.map((f) => ({ ...f, wait: partEnd })).concat(kfin[sess].map((f) => ({ ...f, wait: f.done }))), free, base);
+      ends[sess] = Math.max(base, ...free.values());
+      if (sess === 1) free.forEach((v, k) => carry.set(k, v));
+    });
+    return { items, starts, ready, ends0, late, ends, moved, lunch: L, early };
+  }
+  return { REST, caps, cost, autoAssign, summary, addTime, dur, bibKey, toSec, hm, schedule };
+})();
+// </sched>
+// ── 試合の並び（画面とは切り離してある）──
+// data: kw_timer_matches の戻り値、resOf(クラスid) → その組の結果 Map(KQ.pk(a,b) → {a, b, sa, sb, w, reason, src})
+// 戻り値: {courts: Map(コートの番号 → [試合]), noCourt: [コートの無いクラスの名前]}
+//   試合 = {id, cls, clsName, kata, kind: block|semi|rep|final, head, round, no, court, a, b, state: done|ready|wait, w, res, pre: [前の試合の id]}
+//   a・b = {e: 選手の種目の id または null, from: まだ決まっていないときの説明}。a が表の上側（赤）
+const LET = 'ABCDEFGH', MARU = '①②③④';
+const pk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+function classMatches(c, slots, results, rep) {
+  const B = c.B, L = KB.layout(B, c.R), lgS = Math.log2(L.S), total = lgS + Math.log2(B), nodes = [];
+  const mk = (n) => { n.id = c.id + ':' + n.key; nodes.push(n); return n; };
+  // 空き行の相手は試合にしない（その選手がそのまま上へ進む）
+  const ev = (n, b) => {
+    if (n.line) { const e = slots.get(KB.key(b, n.line)); return e ? { leaf: true, e } : null; }
+    const x = ev(n.a, b), y = ev(n.b, b); if (!x || !y) return x || y;
+    return mk({ x, y, level: n.level, pos: n.y, b, key: b + ':' + n.level + ':' + n.y });
+  };
+  let cur = [];
+  for (let b = 0; b < B; b++) { const t = KB.tree(L, b); const top = t.root ? ev(t.root, b) : null; if (top && !top.leaf) top.top = true; cur.push(top); }
+  for (let ri = 1; cur.length > 1; ri++) {
+    const nx = [], g = cur.length;
+    for (let i = 0; i < g; i += 2) {
+      const x = cur[i], y = cur[i + 1];
+      nx.push(!x || !y ? x || y : mk({ x, y, level: lgS + ri, pos: i / 2, cross: true, groups: g, key: 'x' + ri + ':' + i / 2 }));
+    }
+    cur = nx;
+  }
+  const fin = cur[0] && !cur[0].leaf ? cur[0] : null;
+  // 結果を当てはめる
+  const side = (n) => (n.leaf ? n.e : n.w || null);
+  const settle = (n) => {
+    if (n.leaf || n.done !== undefined) return n;
+    settle(n.x); settle(n.y);
+    n.pa = side(n.x); n.pb = side(n.y); n.res = null; n.w = null;
+    if (n.pa && n.pb) { const r = results.get(pk(n.pa, n.pb)); if (r) { const s = r.a === n.pa; n.res = { sa: s ? r.sa : r.sb, sb: s ? r.sb : r.sa, reason: r.reason || '', src: r.src, w: r.w }; n.w = r.w === n.pa || r.w === n.pb ? r.w : null; } }
+    n.done = !!n.w; return n;
+  };
+  nodes.forEach(settle);
+  // 名前。ブロックの中の番号は、回戦ごとに上から数える
+  const semis = fin ? [fin.x, fin.y].filter((n) => !n.leaf) : [];
+  const cnt = new Map();
+  nodes.filter((n) => !n.cross).sort((p, q) => p.b - q.b || p.level - q.level || p.pos - q.pos).forEach((n) => { const k = n.b + ':' + n.level; cnt.set(k, (cnt.get(k) || 0) + 1); n.no = cnt.get(k); });
+  nodes.forEach((n) => {
+    const left = total - n.level;
+    n.round = n === fin ? '決勝' : semis.includes(n) ? '準決勝' : left === 2 ? '準々決勝' : n.level + '回戦';
+    n.many = n.cross ? n.groups / 2 > 1 : cnt.get(n.b + ':' + n.level) > 1;
+    n.label = n.round + (n === fin ? '' : n.cross ? (n.many ? MARU[n.pos] : '') : n.many ? ' 第' + n.no + '試合' : '');
+    n.ref = n.top && B > 1 ? LET[n.b] + ' ブロックの勝者' : (B > 1 && !n.cross ? LET[n.b] + ' ' : '') + n.label + 'の勝者';
+  });
+  const from = (n) => (n.leaf ? '' : n.ref);
+  const out = (n, kind) => ({ id: n.id, kind, head: n.cross || n === fin || B === 1 ? '' : LET[n.b] + ' ブロック', round: n.round, label: n.label,
+    a: { e: n.pa, from: from(n.x) }, b: { e: n.pb, from: from(n.y) }, w: n.w, res: n.res, pre: [n.x, n.y].filter((x) => !x.leaf).map((x) => x.id) });
+  // 敗者復活: 決勝進出者それぞれに、準決勝より前の回戦で負けた選手の勝ち抜き。最後に左右の勝者どうし
+  const depth = (n) => (n.leaf ? 0 : 1 + Math.max(depth(n.x), depth(n.y)));
+  const repMax = rep ? Math.max(0, ...semis.map((n) => depth(n) - 1)) : 0;
+  const repList = () => {
+    if (!repMax) return [];
+    const list = [];
+    const play = (key, label, p, q) => {   // p・q = {e, from, pre}
+      const m = { id: c.id + ':r:' + key, kind: 'rep', head: '敗者復活', round: '敗者復活', label, a: { e: p.e, from: p.from }, b: { e: q.e, from: q.from }, w: null, res: null, pre: [p.pre, q.pre].filter(Boolean) };
+      if (p.e && q.e) { const r = results.get(pk(p.e, q.e)); if (r) { const s = r.a === p.e; m.res = { sa: s ? r.sa : r.sb, sb: s ? r.sb : r.sa, reason: r.reason || '', src: r.src, w: r.w }; m.w = r.w === p.e || r.w === q.e ? r.w : null; } }
+      list.push(m); return { e: m.w, from: label + 'の勝者', pre: m.id };
+    };
+    const sideOf = (n, nm, key) => {
+      if (n.leaf) return null;
+      let ls;
+      if (n.w) {
+        ls = []; let x = n.w === n.pa ? n.x : n.y;
+        while (!x.leaf) { ls.push({ e: x.w === x.pa ? x.pb : x.pa, from: '', pre: null }); x = x.w === x.pa ? x.x : x.y; }
+        ls.reverse();
+      } else ls = Array.from({ length: depth(n) - 1 }, (_, i) => ({ e: null, from: '決勝に進む選手に' + (i + 1) + '番目に負けた選手', pre: n.id }));
+      if (!ls.length) return null;
+      let w = ls[0];
+      for (let i = 1; i < ls.length; i++) w = play(key + i, '敗者復活 ' + nm + (ls.length > 2 ? ' 第' + i + '試合' : ''), w, ls[i]);
+      return w;
+    };
+    const p = sideOf(fin.x, '左', 'L'), q = sideOf(fin.y, '右', 'R');
+    if (p && q) play('F', '敗者復活 決勝（3位）', p, q);
+    return list;
+  };
+  return { nodes, fin, out, repList, repMax };
+}
+function build(data, resOf, opt) {
+  opt = opt || {};
+  const s = data.settings || {}, rep = !!s.repechage, codeOf = new Map(data.courts.map((k) => [k.id, String(k.code)]));
+  const byE = new Map(data.players.map((p) => [p.e, p])), asn = new Map(data.assign.map((a) => [a.class_id, a])), slotsOf = new Map();
+  data.slots.forEach((x) => { if (!slotsOf.has(x.c)) slotsOf.set(x.c, new Map()); slotsOf.get(x.c).set(KB.key(x.b, x.p), x.e); });
+  // 編成画面の「6 進行表」と同じ入れ方で、同じ計算をする
+  const cls = data.classes.filter((c) => c.n > 0).map((c, i) => {
+    const a = asn.get(c.id) || {};
+    return { id: c.id, name: c.name, event: c.event, gender: c.gender, n: c.n, B: c.B, base: i, session: a.session || 1, order0: a.order || 999,
+      courts: Array.from({ length: c.B }, (_, b) => (a.courts || [])[b] || null), final: a.final_court_id, rep: a.rep_court_id, startAt: KS.toSec(a.start_at), finalAt: KS.toSec(a.final_at) };
+  });
+  [1, 2].forEach((ss) => cls.filter((c) => c.session === ss).sort((x, y) => x.order0 - y.order0 || x.base - y.base).forEach((c, i) => { c.order = i + 1; }));
+  const set = { kumite_match_sec: s.kumite_match_sec || 120, kata_match_sec: s.kata_match_sec || 90, change_sec: s.change_sec == null ? 30 : s.change_sec };
+  const r = KS.schedule(cls, data.courts, set, rep, { am: KS.toSec(s.am_start || s.start_time || '09:20'), pm: KS.toSec(s.lunch_start ? (s.pm_start || '13:00') : '13:00'),
+    award: (s.award_min == null ? 10 : s.award_min) * 60, finalMode: s.final_mode || 'part', kataMode: s.kata_mode || 'mixed', kataCourt: s.kata_court_id,
+    kumiteStart: KS.toSec(s.kumite_start), lunchStart: KS.toSec(s.lunch_start || '12:00') });
+  const courts = new Map(data.courts.map((k) => [String(k.code), []])), cm = new Map(), noCourt = [];
+  cls.forEach((c) => {
+    const sl = slotsOf.get(c.id); if (!sl || sl.size < 2) return;
+    const src = data.classes.find((x) => x.id === c.id);
+    cm.set(c.id, classMatches(src, sl, resOf(c.id), rep));
+    if (c.courts.some((id) => !codeOf.has(id))) noCourt.push((c.event === 'kata' ? '形 ' : '') + c.name);
+  });
+  const its = r.items.filter((x) => x.kind !== 'award').map((x, i) => ({ ...x, i }));
+  // 進行表はブロックの人数をほぼ同じとみなして計算する。手で動かしてかたよった表では、枠の無い試合が出るので補う
+  cls.forEach((c) => {
+    const q = cm.get(c.id); if (!q || !r.starts.has(c.id)) return;
+    for (let b = 0; b < c.B; b++) if (q.nodes.some((n) => !n.cross && n !== q.fin && n.b === b) && !its.some((x) => x.kind === 'block' && x.cls.id === c.id && x.block === b)) its.push({ kind: 'block', cls: c, block: b, court: c.courts[b], start: r.starts.get(c.id), i: -1 });
+    if (q.repMax && !its.some((x) => x.kind === 'rep' && x.cls.id === c.id)) its.push({ kind: 'rep', cls: c, court: codeOf.has(c.rep) ? c.rep : c.courts[0], start: r.ends0.get(c.id), i: -1 });
+  });
+  const items = its.sort((a, b) => a.start - b.start || a.i - b.i);
+  const used = new Set();
+  items.forEach((it) => {
+    const code = codeOf.get(it.court), id = it.cls ? it.cls.id : it.ids[0], q = cm.get(id), c = cls.find((x) => x.id === id); if (!q || !courts.has(code)) return;
+    let ms = [];
+    if (it.kind === 'block') ms = q.nodes.filter((n) => !n.cross && n !== q.fin && n.b === it.block).sort((x, y) => x.level - y.level || x.pos - y.pos).map((n) => q.out(n, 'block'));
+    else if (it.kind === 'semi') {
+      const g = it.label === '準決勝' ? 4 : 8;
+      const n = q.nodes.find((n) => n.cross && n !== q.fin && n.groups === g && !used.has(n.id) && c.courts[2 * n.pos * (c.B / g)] === it.court);
+      if (n) ms = [q.out(n, 'semi')];
+    } else if (it.kind === 'rep') ms = q.repList();
+    else if (q.fin) ms = [q.out(q.fin, 'final')];
+    ms.forEach((m) => {
+      if (used.has(m.id)) return; used.add(m.id);
+      m.cls = id; m.clsName = c.name; m.kata = c.event === 'kata'; m.court = code; m.at = it.start;
+      m.state = m.w ? 'done' : m.a.e && m.b.e ? 'ready' : 'wait'; m.pa = byE.get(m.a.e) || null; m.pb = byE.get(m.b.e) || null;
+      courts.get(code).push(m);
+    });
+  });
+  // 表に選手がいるのに、どのコートにも入らなかった試合（人数と表が合っていないときなど）を数える
+  let lost = 0; cm.forEach((q, id) => { if (!noCourt.length) q.nodes.forEach((n) => { if (!used.has(n.id)) lost++; }); });
+  courts.forEach((list, code) => { applyMoves(list, (opt.moves || {})[code]); });
+  return { courts, noCourt, lost };
+}
+// 「後に回す」: moves = [{id, after}] を順に当てはめる。その試合の勝者が出る試合より後ろへは動かさない
+function applyMoves(list, moves) {
+  (moves || []).forEach((mv) => {
+    const i = list.findIndex((m) => m.id === mv.id), j = list.findIndex((m) => m.id === mv.after);
+    if (i < 0 || j <= i) return;
+    const k = list.findIndex((m) => m.pre.includes(mv.id)); if (k >= 0 && j >= k) return;
+    const [m] = list.splice(i, 1); m.moved = true; list.splice(j, 0, m);
+  });
+  return list;
+}
+// 次の試合: 選手がそろっていて、まだ終わっていない、いちばん前の試合
+const next = (list, skip) => list.find((m) => m.state === 'ready' && m.id !== skip) || null;
+// 後に回すとき、どの試合の後ろへ入れるか（次に選手のそろっている試合）。無ければ null
+function afterOf(list, id) { const i = list.findIndex((m) => m.id === id); const m = list.slice(i + 1).find((x) => x.state === 'ready'); return m ? m.id : null; }
+// 端末の結果とサーバーの結果を合わせる。手で直した結果（src が live でない）を最優先、あとは新しい方
+function mergeResults(server, local) {
+  const m = new Map(); (server || []).forEach((r) => { if (r.a && r.b) m.set(pk(r.a, r.b), r); });
+  const t = (x) => { const v = Date.parse(x || ''); return isNaN(v) ? 0 : v; };
+  Object.keys(local || {}).forEach((k) => {
+    const l = local[k], r = m.get(k);
+    if (r && r.src && r.src !== 'live') return;
+    if (r && t(r.at) > t(l.at) + 1000) return;
+    if (l.del) m.delete(k); else m.set(k, { ...l, src: 'local' });
+  });
+  return m;
+}
+return { KB, KS, pk, build, next, afterOf, mergeResults };
+})();
+
 // ══ KEYBOARD ══
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
+  if(window._mqRest&&_ivRemMs>0&&e.code==='Space'){e.preventDefault();toast('休憩中です。すぐに始めるときは、休憩の表示を閉じてください','w');return;}   // v1.30
   if(e.code==='Space'){e.preventDefault();
     if(T.status==='Running')dX();else if(T.status!=='Finished')dS();}
   if(e.code==='KeyR'&&T.status==='Stopped')dR();
@@ -5373,7 +6276,8 @@ function toast(msg,cls){
     fitPlayerName();
   }
   fit169();
-  window.KW_VER='1.29';   // v1.29 (2026-12-27): 選手データ画面に「☁ サーバーから選手を読み込む」を追加。編成画面のトーナメント表・コート・ゼッケン・編成用クラスの選手を、サーバーの関数 kw_timer_players から読み込む（Excel の取り込みと同じ中身。保護者携帯は受け取らない）。読み込んだあとは「💾 保存」で端末に保存 / v1.28f (2026-11-17): 選手選択を開き直したときにクラス選択が消える不具合を修正（コート選択を維持、クラス行の形式違いを引き継ぎ、一覧を即表示）。次のクラスを選ぶまで現在のクラスを表示し続ける / v1.28e (2026-11-12): タイトル横のバージョン表記を白文字のバッジ表示にして視認性を改善 / v1.28d (2026-11-12): 選手選択でクラスを切り替えたとき、上段クラス表記の「形」バッジが前の試合のまま残る不具合を修正（クラス・種目の選択に合わせて即時更新） / v1.28c (2026-11-11): 判定ポップアップ（旗・主審・青/赤の票数）も左右反転と連動して赤青の位置を入れ替えるように / v1.28b (2026-11-11): 選手選択のクラス一覧で、形と組手が混在するクラスを「クラス名（形N名）」「クラス名（組手N名）」の2行に分けて表示。選ぶとその種目で一覧を絞り込み、種目欄にも反映 / v1.28 (2026-11-11): 選手選択画面でコートを選ぶと、そのコートに選手がいるクラスだけがクラス一覧に出るように（各クラスの人数も併記）。選択中のクラスがそのコートに無い場合はクラスをクリアして案内。絞り込み表示に「コート N：」を追加 / v1.27 (2026-11-10): 時間切れ(0.0)でタイマー直下に「▶ 試合再開」ボタンを表示。押すとロックが解除され、得点・ペナルティ・±1秒を試合中と同様に操作できる（一時停止扱い、再度 0.0 で終了ブザー）。終了後に得点を押したときの確認ダイアログを「試合再開」「キャンセル」の2ボタンに変更（勝敗確定後は従来どおり「勝利取消」案内） / v1.26 (2026-11-10): 選手選択画面で、同じクラス名に形と組手の選手が混在していると一覧が混在表示され、「種目」欄で形／組手を選んでも絞り込まれなかったのを修正。混在クラスは多数派の種目を自動選択して案内を表示、種目欄の切替で一覧を絞り直す（種目列が空欄の選手は残す） / v1.25 (2026-10-31): 試合結果の速報送信 — 勝敗が確定するたび（勝ちボタン・時間切れ・強制終了）に kw_live_results へ即時送信（オフライン・未ログイン時は端末に送信待ちとして保持し、オンライン復帰・ログイン後に自動送信）。勝利取消で取り消し。設定画面に ON/OFF・ログイン・送信待ち件数。観戦アプリ v59 の「速報」画面に大会・クラスごとにリアルタイム表示 / v1.24 (2026-10-31): 種目（形／組手）の判定を画面に表示・手動切替を追加（選手選択画面の「種目」欄、トップバーの「形」バッジ、取込時の種目集計）。テンプレート列名を「種目（形／組手）」に。形の判定勝ちは判定ポップアップの旗本数（副審4＋主審1）を記録し、操作画面・モニターの勝利表示に「赤◯本 青◯本」、試合結果の得点欄・動画メタの得点に旗本数を入れる / v1.23 (2026-10-28): 選手テンプレートに「保護者携帯」列を追加。取り込み時に携帯／固定電話／誤りを確認し、携帯は番号・固定電話は印だけを出場選手と一緒にサーバーへ送る（観戦アプリの本人確認用。端末・名簿出力には残さない） / v1.22 (2026-10-21): 選手テンプレート・名簿出力の列を変更（身長・体重を削除、戦歴（ベスト８以上）を追加）。記入例を京都市武道館・河原町道場／京都北道場・コート1／2に。名簿出力で学年が空になっていたのを修正。取り込み時に戦歴を読み、端末の選手データに保持（サーバーには送らない） / v1.21 (2026-10-17): 生年月日の読み取り・送信をやめる（会員の承認制に変更）。テンプレート・名簿出力の生年月日列を削除。大会事務局のアカウントからも出場選手を送れる / v1.20 (2026-10-14): 選手データの「生年月日」を読み取り、出場選手と一緒にサーバーへ送信（観戦アプリの会員確認用。端末には保存しない） / v1.19: 選手データ取り込み時に出場選手をサーバーへ送信
+  window.KW_VER='1.30';   // v1.30 (2026-12-27): 「試合順」と「次の試合」を追加。コートを一度選ぶと、そのコートの試合が進行表の順に並び、勝った選手が次の回戦へ自動で入る（kw_timer_v2.sql が必要）。続けて出る選手には休憩1分。
+  //   v1.29 (2026-12-27): 選手データ画面に「☁ サーバーから選手を読み込む」を追加。編成画面のトーナメント表・コート・ゼッケン・編成用クラスの選手を、サーバーの関数 kw_timer_players から読み込む（Excel の取り込みと同じ中身。保護者携帯は受け取らない）。読み込んだあとは「💾 保存」で端末に保存 / v1.28f (2026-11-17): 選手選択を開き直したときにクラス選択が消える不具合を修正（コート選択を維持、クラス行の形式違いを引き継ぎ、一覧を即表示）。次のクラスを選ぶまで現在のクラスを表示し続ける / v1.28e (2026-11-12): タイトル横のバージョン表記を白文字のバッジ表示にして視認性を改善 / v1.28d (2026-11-12): 選手選択でクラスを切り替えたとき、上段クラス表記の「形」バッジが前の試合のまま残る不具合を修正（クラス・種目の選択に合わせて即時更新） / v1.28c (2026-11-11): 判定ポップアップ（旗・主審・青/赤の票数）も左右反転と連動して赤青の位置を入れ替えるように / v1.28b (2026-11-11): 選手選択のクラス一覧で、形と組手が混在するクラスを「クラス名（形N名）」「クラス名（組手N名）」の2行に分けて表示。選ぶとその種目で一覧を絞り込み、種目欄にも反映 / v1.28 (2026-11-11): 選手選択画面でコートを選ぶと、そのコートに選手がいるクラスだけがクラス一覧に出るように（各クラスの人数も併記）。選択中のクラスがそのコートに無い場合はクラスをクリアして案内。絞り込み表示に「コート N：」を追加 / v1.27 (2026-11-10): 時間切れ(0.0)でタイマー直下に「▶ 試合再開」ボタンを表示。押すとロックが解除され、得点・ペナルティ・±1秒を試合中と同様に操作できる（一時停止扱い、再度 0.0 で終了ブザー）。終了後に得点を押したときの確認ダイアログを「試合再開」「キャンセル」の2ボタンに変更（勝敗確定後は従来どおり「勝利取消」案内） / v1.26 (2026-11-10): 選手選択画面で、同じクラス名に形と組手の選手が混在していると一覧が混在表示され、「種目」欄で形／組手を選んでも絞り込まれなかったのを修正。混在クラスは多数派の種目を自動選択して案内を表示、種目欄の切替で一覧を絞り直す（種目列が空欄の選手は残す） / v1.25 (2026-10-31): 試合結果の速報送信 — 勝敗が確定するたび（勝ちボタン・時間切れ・強制終了）に kw_live_results へ即時送信（オフライン・未ログイン時は端末に送信待ちとして保持し、オンライン復帰・ログイン後に自動送信）。勝利取消で取り消し。設定画面に ON/OFF・ログイン・送信待ち件数。観戦アプリ v59 の「速報」画面に大会・クラスごとにリアルタイム表示 / v1.24 (2026-10-31): 種目（形／組手）の判定を画面に表示・手動切替を追加（選手選択画面の「種目」欄、トップバーの「形」バッジ、取込時の種目集計）。テンプレート列名を「種目（形／組手）」に。形の判定勝ちは判定ポップアップの旗本数（副審4＋主審1）を記録し、操作画面・モニターの勝利表示に「赤◯本 青◯本」、試合結果の得点欄・動画メタの得点に旗本数を入れる / v1.23 (2026-10-28): 選手テンプレートに「保護者携帯」列を追加。取り込み時に携帯／固定電話／誤りを確認し、携帯は番号・固定電話は印だけを出場選手と一緒にサーバーへ送る（観戦アプリの本人確認用。端末・名簿出力には残さない） / v1.22 (2026-10-21): 選手テンプレート・名簿出力の列を変更（身長・体重を削除、戦歴（ベスト８以上）を追加）。記入例を京都市武道館・河原町道場／京都北道場・コート1／2に。名簿出力で学年が空になっていたのを修正。取り込み時に戦歴を読み、端末の選手データに保持（サーバーには送らない） / v1.21 (2026-10-17): 生年月日の読み取り・送信をやめる（会員の承認制に変更）。テンプレート・名簿出力の生年月日列を削除。大会事務局のアカウントからも出場選手を送れる / v1.20 (2026-10-14): 選手データの「生年月日」を読み取り、出場選手と一緒にサーバーへ送信（観戦アプリの会員確認用。端末には保存しない） / v1.19: 選手データ取り込み時に出場選手をサーバーへ送信
   try{console.log('[Karate Win] version', KW_VER);}catch(e){}
 
   // ══ オンライン更新チェック機能 ══
@@ -5498,6 +6402,7 @@ function toast(msg,cls){
   kwRestoreEL();
   setTimeout(kwDojoAdoptExternal, 300);
   alog('SystemStart',T.baseMs,'システム起動');
+  try{ mqInit(); }catch(e){ console.warn('[mq]',e); }   // v1.30
   // ══ 外部からの試合データ自動ロード ══
   try{
     const _pending=JSON.parse(localStorage.getItem('kw_pending_match')||'null');
@@ -5663,7 +6568,7 @@ function _ivRun(){
     if(_ivPaused)return;
     _ivRemMs=Math.max(0,base-(performance.now()-t0));
     ivDraw(_ivRemMs);
-    if(_ivRemMs<=0){clearInterval(_ivTimer);_ivTimer=null;try{playBuz();}catch(e){}}
+    if(_ivRemMs<=0){clearInterval(_ivTimer);_ivTimer=null;try{playBuz();}catch(e){}if(window._mqRest)setTimeout(function(){if(window._mqRest&&_ivRemMs<=0)ivClose();},1500);}   // v1.30 続けて出る選手の休憩は、終わったら自動で閉じる
   },80);
 }
 function ivTogglePause(){
@@ -5690,7 +6595,8 @@ function ivDraw(ms){
 }
 function ivClose(){
   if(_ivTimer){clearInterval(_ivTimer);_ivTimer=null;}
-  _ivPaused=false;_ivRemMs=0;
+  _ivPaused=false;_ivRemMs=0;window._mqRest=false;
+  {const _l=document.getElementById('iv-label');if(_l)_l.textContent='インターバル';}
   const ov=document.getElementById('interval-overlay');
   if(ov)ov.classList.remove('on');
 }
