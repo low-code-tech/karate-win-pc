@@ -978,11 +978,66 @@ html,body{
 #screen-queue .mq-r .act .red{border-color:#d0121f;color:#b3121f}#screen-queue .mq-r .act .blue{border-color:#1b56b8;color:#1b56b8}
 #tb-next{border-color:#30c060!important;background:#0b5a2c!important;color:#fff!important}
 #tb-nextinfo{font-size:14px;color:#c8d8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:330px}
+#tb-bracket{white-space:nowrap}
+#bk-pop{display:none;position:fixed;inset:0;z-index:450;background:rgba(0,0,0,.72);align-items:center;justify-content:center}
+#bk-pop.on{display:flex}
+#bk-pop .bx{width:97%;height:95%;background:#fff;color:#141a26;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;--line2:#7d8798;--txt:#141a26;--txt2:#2c3545;--txt3:#56607a}
+#bk-pop .hd{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:2px solid #c9d1de;flex-shrink:0;font-size:17px}
+#bk-pop .hd h2{font-size:23px;margin:0;white-space:nowrap}
+#bk-pop .hd button,#bk-pop .hd select{font-family:inherit;font-size:18px;font-weight:700;border-radius:8px;border:2px solid #8a96aa;background:#fff;color:#141a26;padding:8px 14px;cursor:pointer}
+#bk-pop .hd .x{background:#141a26;color:#fff;border-color:#141a26;padding:8px 22px}
+#bk-note{flex:1;white-space:nowrap;color:#2c3545}
+#bk-note .ln-red{display:inline-block;width:34px;height:5px;background:#d0121f;vertical-align:middle}
+#bk-wrap{flex:1;min-height:0;overflow:auto;padding:12px}
+#bk-in{width:max-content;min-width:100%}
+#bk-pop .sheet{display:flex;justify-content:center;align-items:stretch;width:max-content;margin:0 auto 18px}
+#bk-pop .col{display:flex;flex-direction:column;gap:22px}
+#bk-pop .mid{width:104px;display:flex;flex-direction:column;justify-content:center;gap:26px;text-align:center;font-weight:900;font-size:15px}
+#bk-pop .mid span{display:block;padding:8px 4px;border:2px solid #141a26;border-radius:8px}
+#bk-pop .blk-h{font-weight:900;font-size:16px;margin-bottom:6px}#bk-pop .col.right .blk-h{text-align:right}
+#bk-pop .blk-b{display:flex}#bk-pop .col.right .blk-b{flex-direction:row-reverse}
+#bk-pop .lines{width:290px}
+#bk-pop .ln{height:46px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 6px;border:1px solid var(--line2);margin-top:-1px;background:#fff}
+#bk-pop .ln .no{width:42px;font-weight:900;font-size:16px;flex:none;color:inherit;text-align:left}
+#bk-pop .ln .nm{flex:1;min-width:0;line-height:1.15;font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bk-pop .ln .nm small{display:none}
+#bk-pop .ln .dj{max-width:96px;font-size:13px;font-weight:700;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+#bk-pop .ln.lost{color:#7d8798;background:#f1f3f6}#bk-pop .ln.lost .dj{color:#8a94a6}
+#bk-pop .ln.champ{background:#fff0c2}
+#bk-pop .ln.now-red{background:#ffe0e3;color:#141a26;outline:3px solid #d0121f;outline-offset:-3px}
+#bk-pop .ln.now-blue{background:#dfeaff;color:#141a26;outline:3px solid #1b56b8;outline-offset:-3px}
+#bk-pop .nowtag{flex:none;display:inline-block;font-size:14px;font-weight:900;color:#fff;border-radius:5px;padding:1px 6px;background:#d0121f}
+#bk-pop .now-blue .nowtag,#bk-pop .nowtag.b{background:#1b56b8}
+#bk-pop .bk-svg{flex:none;display:block}#bk-pop .bk-svg .sc{display:inline;zoom:1}#bk-pop .bk-svg .sc .w{fill:#d0121f}
+#bk-pop .bk-low{width:max-content;margin:0 auto}
+#bk-pop .bk-h{font-weight:900;font-size:17px;margin:4px 0 6px}
+#bk-pop .finals{border:2px solid #141a26;border-collapse:collapse;margin:0 auto 14px}
+#bk-pop .finals th,#bk-pop .finals td{padding:7px 14px;border:1px solid var(--line2);font-size:16px;text-align:center;vertical-align:middle;color:#141a26}
+#bk-pop .finals th{background:#eef1f6;white-space:nowrap}
+#bk-pop .finals small,#bk-pop .finals .from{display:block;font-size:12px;color:var(--txt3);font-weight:600}
+#bk-pop .finals td.w{font-weight:900;color:#d0121f}#bk-pop .finals td.l{color:#7d8798}#bk-pop .finals td.vs{font-weight:900;white-space:nowrap}#bk-pop .finals .tbd{color:var(--txt3)}
+#bk-pop .podium{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+#bk-pop .podium span{padding:8px 16px;border:2px solid var(--line2);border-radius:10px;font-weight:900;font-size:16px;text-align:center}
+#bk-pop .podium span:first-child{border-color:#d9a400;background:#fff0c2}
+#bk-pop .podium b,#bk-pop .podium small{display:block;font-size:12px;color:var(--txt2)}
 </style>
 </head>
  <body>
   <div id="root169">
    <div id="tsts">
+   </div>
+   <!-- ══════════ v1.31 トーナメント表 ══════════ -->
+   <div id="bk-pop" onclick="if(event.target===this)bkClose()">
+    <div class="bx" role="dialog" aria-label="トーナメント表">
+     <div class="hd">
+      <h2>トーナメント表</h2>
+      <select id="bk-cls" onchange="bkPick(this.value)" aria-label="クラス"></select>
+      <div id="bk-note"></div>
+      <button onclick="bkZoom(-.1)" aria-label="小さく">－</button><button onclick="bkZoom(0)">全体</button><button onclick="bkZoom(.1)" aria-label="大きく">＋</button>
+      <button class="x" onclick="bkClose()">✕ 閉じる</button>
+     </div>
+     <div id="bk-wrap"><div id="bk-in"></div></div>
+    </div>
    </div>
    <div id="ov">
     <div class="ob">
@@ -1147,7 +1202,7 @@ html,body{
      <div class="logo" onclick="sw('onboarding',null)" style="cursor:pointer" title="はじめに画面へ戻る">
       Karate Win
       <small id="kw-ver">
-       v1.30
+       v1.31
       </small>
      </div>
      <button class="tb-right-btn" onclick="sw('settings',this)">
@@ -1177,6 +1232,9 @@ html,body{
      <span id="tb-nextinfo"></span>
      <button class="tb-right-btn green" id="tb-next" style="display:none" onclick="mqNext()" title="試合順の、次の試合の選手を得点画面に入れます">
       次の試合 ▶
+     </button>
+     <button class="tb-right-btn green" id="tb-bracket" onclick="bkOpen()" title="いまの試合のクラスの勝ち上がりを見ます">
+      トーナメント表
      </button>
      <button class="tb-right-btn green" onclick="sw('queue',null)" title="このコートの試合を、進行表の順に並べて見ます">
       試合順
@@ -5366,6 +5424,7 @@ function mqBuild(){
   const L=_mq.local;
   _mq.view=KQ.build(_mq.data,function(id){ return KQ.mergeResults((_mq.data.results||{})[id],L.res[id]); },{moves:L.moves});
   mqTop();
+  bkRender();   // v1.31 トーナメント表を開いていれば、描き直す
 }
 function mqCourt(){
   if(!_mq.view) return '';
@@ -5470,7 +5529,7 @@ function mqRestCheck(R,B){
 function mqOnLoad(){
   const w=_mq.want; _mq.want=null; _mq.cur=null;
   if(!_mq.view) return;
-  if(w){ _mq.cur=w; mqTop(); return; }
+  if(w){ _mq.cur=w; mqTop(); bkRender(); return; }
   const kata=kwKataModeNow(), nm=function(v){ return String(v||'').normalize('NFKC').replace(/\s+/g,''); }, rn=nm(T.rn), bn=nm(T.bn), hit=[];
   _mq.view.courts.forEach(function(l){ l.forEach(function(m){
     if(m.state!=='ready'||m.kata!==kata||m.clsName!==T.cls) return;
@@ -5577,8 +5636,56 @@ function mqPick(id){
   if(cur&&cur.state!=='done'&&cur.id!==id&&T.status!=='Ready'){ sov('いまの試合の勝敗が決まっていません。\n残したまま、選んだ試合を始めますか？',function(){ setTimeout(function(){mqLoad(id);},0); },'この試合を始める'); return; }
   mqLoad(id);
 }
+
+// ══ v1.31 トーナメント表（いまの試合のクラスの勝ち上がり） ══  見るだけ。観客モニターには出さない
+let _bk={cls:null,zoom:null};
+function bkOpenNow(){ return document.getElementById('bk-pop').classList.contains('on'); }
+function bkCurClass(){   // いまの試合のクラス。試合が入っていなければ、次の試合のクラス
+  if(_mq.cur) return _mq.cur.cls;
+  const loaded=T.rn&&T.bn&&T.cls, k=loaded&&_mq.data.classes.find(function(c){return c.name===T.cls&&(c.event==='kata')===!!kwKataModeNow();});
+  if(k) return k.id;
+  const n=KQ.next(mqList()); return n?n.cls:null;
+}
+function bkOpen(){
+  if(!_mq.data){ toast('先に「試合順」で大会を読み込んでください。読み込むとトーナメント表も見られます','w'); sw('queue',null); return; }
+  _bk.cls=bkCurClass()||(_mq.data.classes[0]||{}).id||null; _bk.zoom=null;
+  document.getElementById('bk-pop').classList.add('on'); bkRender(true);
+  if(!T.run) mqRefresh(true);   // ほかのコートの結果も新しくする（計時中は読みに行かない）
+}
+function bkClose(){ document.getElementById('bk-pop').classList.remove('on'); }
+function bkPick(id){ _bk.cls=id; _bk.zoom=null; bkRender(true); document.getElementById('bk-cls').blur(); }
+function bkZoom(d){ _bk.zoom=d?Math.min(1.6,Math.max(.4,(_bk.zoom||_bk.fit||1)+d)):null; bkApplyZoom(); }
+function bkApplyZoom(){
+  const w=document.getElementById('bk-wrap'), i=document.getElementById('bk-in'); i.style.zoom=1;
+  // はじめは全体が入る大きさ。ただし字が読めなくならないよう、0.62 より小さくはしない
+  _bk.fit=Math.max(.62,Math.min(1.25,(w.clientWidth-24)/i.scrollWidth,(w.clientHeight-24)/i.offsetHeight));
+  i.style.zoom=_bk.zoom||_bk.fit;
+}
+function bkRender(jump){
+  if(!bkOpenNow()||!_mq.data) return;
+  const D=_mq.data, c=D.classes.find(function(x){return x.id===_bk.cls;})||D.classes[0], KV=KQ.KV, e=kwEscHtml, box=document.getElementById('bk-in'), sel=document.getElementById('bk-cls');
+  if(!c){ sel.innerHTML=''; box.innerHTML='<div class="mq-empty">トーナメント表がまだありません</div>'; return; }
+  _bk.cls=c.id; const now=bkCurClass();
+  sel.innerHTML=[['kumite','組手'],['kata','形']].map(function(g){ const l=D.classes.filter(function(x){return x.event===g[0];}); return l.length?'<optgroup label="'+g[1]+'">'+l.map(function(x){return '<option value="'+e(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+g[1]+'　'+e(x.name)+(x.id===now?'（いまの試合）':'')+'</option>';}).join('')+'</optgroup>':''; }).join('');
+  const slots0=new Map(D.slots.filter(function(s){return s.c===c.id;}).map(function(s){return [KQ.KB.key(s.b,s.p),s.e];}));
+  const byE=new Map(D.players.map(function(p){return [p.e,p];})), info=new Map(D.players.map(function(p){return [p.e,{name:p.name,aff:p.club}];}));
+  const C=KV.compact(KQ.KB.layout(c.B,c.R),slots0), prog=KV.progress(C.L,C.slots,KQ.mergeResults((D.results||{})[c.id],_mq.local.res[c.id]));
+  // 敗者復活（行う大会だけ）
+  const reps=[..._mq.view.courts.values()].flat().filter(function(m){return m.cls===c.id&&m.kind==='rep';});
+  const cell=function(m,s,p){ return '<td class="'+(m.w?(m.w===s.e?'w':'l'):'')+'">'+(p?e(p.name)+'<small>'+e(p.club)+'</small>':'<span class="tbd">'+e(s.from||'未定')+'</span>')+'</td>'; };
+  const rep=reps.length?'<div class="bk-h">敗者復活</div><table class="finals"><tbody>'+reps.map(function(m){ return '<tr><th>'+e(m.label.replace('敗者復活 ',''))+'</th>'+cell(m,m.a,m.pa)+'<td class="vs">'+(m.res?e(m.res.sa)+' − '+e(m.res.sb):'−')+'</td>'+cell(m,m.b,m.pb)+'</tr>'; }).join('')+'</tbody></table>':'';
+  const w=document.getElementById('bk-wrap'), sx=w.scrollLeft, sy=w.scrollTop;
+  box.innerHTML='<div class="sheet">'+KV.sheetHtml({B:c.B,R:C.L.R,L:C.L,slots:C.slots,info:info,edit:false,prog:prog,bibOf:function(id){const p=byE.get(id);return p&&p.bib;}})+'</div><div class="bk-low">'+KV.finalsHtml({prog:prog,info:info})+rep+'</div>';
+  // いまの試合の2人に、赤・青の印を付ける
+  const cur=_mq.cur&&_mq.cur.cls===c.id?_mq.cur:null; let first=null;
+  if(cur) box.querySelectorAll('.ln[data-e]').forEach(function(x){ const s=x.dataset.e===cur.r?'red':x.dataset.e===cur.b?'blue':''; if(!s) return; x.classList.add('now-'+s); const t=document.createElement('span'); t.className='nowtag'; t.textContent=s==='red'?'赤':'青'; x.insertBefore(t,x.firstChild); if(!first) first=x; });
+  document.getElementById('bk-note').innerHTML=(cur?'<span class="nowtag r">赤</span><span class="nowtag b">青</span> がいまの試合の選手　':'')+'<span class="ln-red"></span> 勝ち上がり';
+  bkApplyZoom();
+  if(jump){ w.scrollLeft=0; w.scrollTop=0; if(first){ const a=first.getBoundingClientRect(), b=w.getBoundingClientRect(); if(a.bottom>b.bottom||a.right>b.right){ w.scrollTop=Math.max(0,a.top-b.top-150); w.scrollLeft=Math.max(0,a.left-b.left-150); } } }
+  else { w.scrollLeft=sx; w.scrollTop=sy; }
+}
 const KQ=(function(){
-// 次の <core> と <sched> は、編成画面（admin-bracket.html）と同じもの。直すときは両方を直す
+// 次の <core>・<view>・<sched> は、編成画面（admin-bracket.html）と同じもの。直すときは両方を直す
 // <core> ── トーナメント表の計算（画面とは切り離してある）──────────────
 // 枠の番号は 0 始まり。クラス全体を「ブロック数 × S 枠」の1本のトーナメントとして扱う。
 const KB = (() => {
@@ -5727,6 +5834,155 @@ const KB = (() => {
   return { pow2, seedOrder, meet, layout, caps, autoPlace, placeOnce, cost, tree, analyze, key };
 })();
 // </core>
+// <view> ── トーナメント表の表示と、試合結果の勝ち上がり（編成画面と速報ページで同じものを使う）──
+const KV = (() => {
+  const H = 46, LW = 30, LETTER = 'ABCDEFGH';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const zek = (B, b, l) => (B === 1 ? '' : LETTER[b]) + l;
+  // ゼッケン（表の番号）: ブロックの中で、選手のいる行だけを上から 1、2 … と数える（空き行は飛ばす）
+  function seqLabels(B, R, slots) {
+    const m = new Map();
+    for (let b = 0; b < B; b++) { let n = 0; for (let l = 1; l <= R; l++) { const k = KB.key(b, l); if (slots.get(k)) m.set(k, zek(B, b, ++n)); } }
+    return m;
+  }
+  const pk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+  // 結果の一覧 [{a, b, sa, sb, w, reason}] を、2人の組で引ける形にする
+  const resultMap = (list) => { const m = new Map(); (list || []).forEach((r) => { if (r.a && r.b) m.set(pk(r.a, r.b), r); }); return m; };
+  // 勝ち上がりを計算する。空いた行の相手は不戦勝で進む
+  function progress(L, slots, results) {
+    const used = new Set(), blocks = [], all = [];
+    const play = (m, A, Bs) => {
+      m.pa = A.id; m.pb = Bs.id; m.win = null; m.res = null; m.walk = false; all.push(m);
+      if (!A.done || !Bs.done) return { id: null, done: false };
+      if (!A.id && !Bs.id) return { id: null, done: true };
+      if (!A.id || !Bs.id) { m.walk = true; m.win = A.id ? 'a' : 'b'; return { id: A.id || Bs.id, done: true }; }
+      const k = pk(A.id, Bs.id), r = results && results.get(k);
+      if (!r) return { id: null, done: false };
+      used.add(k);
+      const same = r.a === A.id;
+      m.res = { sa: same ? r.sa : r.sb, sb: same ? r.sb : r.sa, reason: r.reason || '' };
+      if (!r.w) return { id: null, done: false };
+      m.win = r.w === A.id ? 'a' : 'b'; return { id: r.w, done: true };
+    };
+    for (let b = 0; b < L.B; b++) {
+      const t = KB.tree(L, b);
+      const ev = (n) => (n.line ? { id: slots.get(KB.key(b, n.line)) || null, done: true } : play(n, ev(n.a), ev(n.b)));
+      blocks.push({ tree: t, top: t.root ? ev(t.root) : { id: null, done: true } });
+    }
+    // 準決勝・決勝。前の試合をたどれるよう、a・b に前の試合（またはブロックの決勝）を持たせる
+    const rounds = []; let cur = blocks.map((x) => x.top), prev = blocks.map((x) => x.tree.root);
+    while (cur.length > 1) {
+      const nx = [], ms = [];
+      for (let i = 0; i < cur.length; i += 2) { const m = { final: true, a: prev[i], b: prev[i + 1] }; nx.push(play(m, cur[i], cur[i + 1])); ms.push(m); }
+      rounds.push(ms); cur = nx; prev = ms;
+    }
+    const loser = (m) => (m && m.win && m.pa && m.pb ? (m.win === 'a' ? m.pb : m.pa) : null);
+    const lost = new Set(); all.forEach((m) => { const x = loser(m); if (x) lost.add(x); });
+    // 入賞者: 不戦勝（相手が空き）の試合は飛ばして、実際に行った最後の試合を決勝・準決勝とみなす
+    const real = (n) => { while (n && !n.line && n.walk) n = n.win === 'a' ? n.a : n.b; return n && !n.line ? n : null; };
+    const fin = real(prev[0]);
+    const semis = fin && fin.win ? [real(fin.a), real(fin.b)].filter(Boolean) : [];
+    // 5位（ベスト8）: 準決勝の前の試合（準々決勝）の負け。決勝が終わる前でも、決まったものから出す
+    const sf = fin ? [real(fin.a), real(fin.b)].filter(Boolean) : [];
+    const fifths = sf.flatMap((x) => [real(x.a), real(x.b)]).filter(Boolean).map(loser).filter(Boolean);
+    const thirdsNow = sf.map(loser).filter(Boolean);
+    const unused = []; if (results) results.forEach((r, k) => { if (!used.has(k)) unused.push(r); });
+    return { blocks, rounds, lost, unused, any: used.size > 0, champion: cur[0] && cur[0].done ? cur[0].id : null,
+      second: loser(fin), thirds: semis.map(loser).filter(Boolean), thirdsNow, fifths };
+  }
+  // 空き行を詰める（表示用）。対戦の組み方は元の表のまま（空き行の相手は不戦勝で次の回戦へまっすぐ進む）。
+  //   紙の表のように、選手のいる行だけを上から並べる。戻り値: {L: 詰めた表の形, slots: 詰めた行の Map("b:l" → id)}
+  function compact(L, slots) {
+    const blocks = [], out = new Map();
+    for (let b = 0; b < L.B; b++) {
+      const src = L.blocks[b], keep = [];
+      for (let l = 1; l <= src.slots.length; l++) { const id = slots.get(KB.key(b, l)); if (id) { keep.push(src.slots[l - 1]); out.set(KB.key(b, keep.length), id); } }
+      blocks.push({ slots: keep, lineOf: new Map(keep.map((g, i) => [g, i + 1])), empty: [] });
+    }
+    const R = Math.max(1, ...blocks.map((x) => x.slots.length));
+    return { slots: out, L: { ...L, R, blocks, at: (b, l) => blocks[b].slots[l - 1],
+      where: (g) => { const b = Math.floor(g / L.S), l = blocks[b] && blocks[b].lineOf.get(g); return l ? { b, l } : null; } } };
+  }
+  // 表の HTML。o = {B, R, L（詰めた表の形。無ければ B・R から作る）, slots, info(id → {name, kana, aff, dojo, seed}), locks, sel, bad, edit, prog, counts}
+  function sheetHtml(o) {
+    // シードの選手がいる表だけ、行の外に ★ と順位の列を付ける
+    const anySeed = [...o.slots.values()].some((id) => { const q = o.info.get(id); return q && q.seed; });
+    const L = o.L || KB.layout(o.B, o.R), prog = o.prog, locks = o.locks || new Set(), bad = o.bad || new Set(), mine = o.mine || new Set(), lab = seqLabels(o.B, o.R, o.slots);
+    const blockHtml = (b, mirror) => {
+      const t = prog ? prog.blocks[b].tree : KB.tree(L, b), levels = Math.log2(L.S), w = levels * LW + 26, rows = L.blocks[b].slots.length, hgt = rows * H, X = (x) => (mirror ? w - x : x), Y = (y) => (y - 0.5) * H;
+      let path = '', red = '', text = '', score = '';
+      const draw = (n) => {
+        if (n.line) return { x: 0, y: Y(n.y) };
+        const a = draw(n.a), c = draw(n.b), x = n.level * LW, y = Y(n.y);
+        path += `M${X(a.x)} ${a.y}H${X(x)}M${X(c.x)} ${c.y}H${X(x)}M${X(x)} ${a.y}V${c.y}`;
+        if (!(prog && n.res)) text += `<text x="${X(x - 5)}" y="${y + 5}" text-anchor="${mirror ? 'start' : 'end'}">${n.no}</text>`;   // 結果が出た試合は、試合番号の代わりに得点を出す
+        if (prog && n.win) { const s = n.win === 'a' ? a : c; red += `M${X(s.x)} ${s.y}H${X(x)}V${y}`; }
+        if (prog && n.res) {
+          const cls = (side) => (n.win === side ? ' class="w"' : '');
+          score += `<text x="${X(x + 5)}" y="${a.y + 15}" text-anchor="${mirror ? 'end' : 'start'}"${cls('a')}>${esc(n.res.sa)}</text><text x="${X(x + 5)}" y="${c.y - 6}" text-anchor="${mirror ? 'end' : 'start'}"${cls('b')}>${esc(n.res.sb)}</text>`;
+        }
+        return { x, y };
+      };
+      if (t.root) { const r = draw(t.root); path += `M${X(r.x)} ${r.y}H${X(r.x + 22)}`; if (prog && prog.blocks[b].top.done && prog.blocks[b].top.id) red += `M${X(r.x)} ${r.y}H${X(r.x + 22)}`; }
+      let lines = '', n = 0;
+      for (let l = 1; l <= rows; l++) {
+        const k = KB.key(b, l), id = o.slots.get(k), p = id && o.info.get(id);
+        if (p) n++;
+        // ゼッケンが表の位置と違う選手（形の表で、組手のゼッケンを使う選手など）は、ゼッケンを出す
+        const bt = p && o.bibOf ? o.bibOf(id) : null, bn = bt && bt !== lab.get(k) ? bt : null;
+        const cls = ['ln']; if (p) { if (bad.has(k)) cls.push('bad'); if (o.sel === k) cls.push('sel'); if (prog && prog.lost.has(id)) cls.push('lost'); if (prog && prog.champion === id) cls.push('champ'); if (mine.has(id)) cls.push('mine'); } else cls.push('empty');
+        lines += p ? `<div class="${cls.join(' ')}" ${o.edit ? 'draggable="true"' : ''} data-k="${k}" data-e="${esc(id)}" data-dojo="${esc(p.dojo || '')}" title="${esc(p.name)}（${esc(p.aff || '所属なし')}）">
+            <span class="no${bn ? ' nb' : ''}"${bn ? ` title="ゼッケン ${esc(bn)}（表の位置 ${esc(lab.get(k))}）"` : ''}>${esc(bn || lab.get(k))}</span>
+            <span class="nm"><small>${esc(p.kana || '')}</small>${mine.has(id) ? '<span class="me" title="お子さま">★</span>' : ''}${esc(p.name)}</span><span class="dj">${esc(p.aff || '')}</span>
+            ${o.edit ? `<button class="lk ${locks.has(id) ? 'on' : ''}" data-lk="${esc(id)}" title="固定（自動配置で動かさない）" aria-label="${esc(p.name)}を固定" aria-pressed="${locks.has(id)}">固</button>` : ''}</div>`
+          : `<div class="ln empty" data-k="${k}"><span class="no">−</span><span class="nm">（空き）</span></div>`;
+      }
+      const sm = anySeed ? `<div class="seeds" aria-hidden="true">${Array.from({ length: rows }, (_, i) => { const q = o.info.get(o.slots.get(KB.key(b, i + 1))); return q && q.seed ? `<div title="シード${q.seed}">★<small>${q.seed}</small></div>` : '<div></div>'; }).join('')}</div>` : '';
+      return `<div class="blk"><div class="blk-h">${o.B === 1 ? '' : LETTER[b] + ' ブロック　'}${n}名</div><div class="blk-b">${sm}<div class="lines">${lines}</div>
+        <svg class="bk-svg" width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}" role="img" aria-label="${o.B === 1 ? '' : LETTER[b] + 'ブロックの'}対戦の線"><path d="${path}" fill="none" stroke="#141a26" stroke-width="2"/><path class="red" d="${red}" fill="none" stroke="#d0121f" stroke-width="5" stroke-linejoin="round"/><g font-size="13" font-weight="700" fill="#2c3545">${text}</g><g class="sc" font-size="13" font-weight="800" fill="#56607a">${score}</g></svg></div></div>`;
+    };
+    const half = o.B / 2, left = [], right = [];
+    for (let b = 0; b < o.B; b++) (o.B === 1 || b < half ? left : right).push(b);
+    const mid = o.B === 1 ? '' : `<div class="mid">${o.B === 2 ? '<span>決勝<br>A − B</span>' : o.B === 4 ? '<span>準決勝①<br>A − B</span><span>決勝</span><span>準決勝②<br>C − D</span>'
+      : '<span>準々決勝<br>A−B・C−D</span><span>準決勝・決勝</span><span>準々決勝<br>E−F・G−H</span>'}</div>`;
+    return `<div class="col">${left.map((b) => blockHtml(b, false)).join('')}</div>${mid}${right.length ? `<div class="col right">${right.map((b) => blockHtml(b, true)).join('')}</div>` : ''}`;
+  }
+  // 準決勝・決勝の結果と入賞者
+  function finalsHtml(o) {
+    const prog = o.prog; if (!prog || !prog.any) return '';
+    const nm = (id) => { const p = id && o.info.get(id); return p ? `${esc(p.name)}<small>${esc(p.aff || '')}</small>` : '<span class="tbd">未定</span>'; };
+    const label = (ri, i) => { const left = prog.rounds.length - ri; const base = left === 1 ? '決勝' : left === 2 ? '準決勝' : '準々決勝'; return base + (prog.rounds[ri].length > 1 ? '①②③④'[i] : ''); };
+    let rows = '';
+    prog.rounds.forEach((ms, ri) => ms.forEach((m, i) => {
+      const span = Math.pow(2, ri), from = (j) => { const s = j * span, e = s + span - 1; return LETTER[s] + (e > s ? '〜' + LETTER[e] : '') + ' の勝者'; };
+      rows += `<tr><th>${label(ri, i)}</th><td class="${m.win === 'a' ? 'w' : m.win ? 'l' : ''}"><span class="from">${from(i * 2)}</span>${nm(m.pa)}</td>
+        <td class="vs">${m.res ? esc(m.res.sa) + ' − ' + esc(m.res.sb) : m.walk ? '不戦勝' : '−'}${m.res && m.res.reason ? `<small>${esc(m.res.reason)}</small>` : ''}</td>
+        <td class="${m.win === 'b' ? 'w' : m.win ? 'l' : ''}"><span class="from">${from(i * 2 + 1)}</span>${nm(m.pb)}</td></tr>`;
+    }));
+    const pod = prog.champion ? `<div class="podium"><span><b>優勝</b>${nm(prog.champion)}</span>${prog.second ? `<span><b>準優勝</b>${nm(prog.second)}</span>` : ''}${prog.thirds.map((id) => `<span><b>3位</b>${nm(id)}</span>`).join('')}</div>` : '';
+    return (rows ? `<table class="finals"><tbody>${rows}</tbody></table>` : '') + pod;
+  }
+  // 1人の選手の試合を、行った順に並べる（父兄のページの「お子さまの試合」に使う）
+  //   state: win 勝ち / lose 負け / walk 不戦勝 / draw 勝敗なし / next これから
+  function path(L, prog, id) {
+    const total = Math.log2(L.S) + Math.log2(L.B), out = [];
+    const name = (g) => { const left = total - g; return left === 0 ? '決勝' : left === 1 ? '準決勝' : left === 2 ? '準々決勝' : g + '回戦'; };
+    const add = (m, g) => {
+      if (m.pa !== id && m.pb !== id) return;
+      const a = m.pa === id, opp = a ? m.pb : m.pa, won = m.win ? (m.win === 'a') === a : null;
+      out.push({ g, round: name(g), no: m.no || null, opp,
+        mine: m.res ? (a ? m.res.sa : m.res.sb) : null, theirs: m.res ? (a ? m.res.sb : m.res.sa) : null, reason: m.res ? m.res.reason : '',
+        state: m.walk ? 'walk' : won === true ? 'win' : won === false ? 'lose' : m.res ? 'draw' : 'next' });
+    };
+    prog.blocks.forEach((b) => b.tree.matches.forEach((m) => add(m, m.level)));
+    prog.rounds.forEach((ms, ri) => ms.forEach((m) => add(m, Math.log2(L.S) + ri + 1)));
+    out.sort((x, y) => x.g - y.g);
+    const rank = prog.champion === id ? '優勝' : prog.second === id ? '準優勝' : prog.thirds.includes(id) ? '3位' : '';
+    return { matches: out, rank, out: prog.lost.has(id) };
+  }
+  return { H, LETTER, esc, zek, seqLabels, pk, resultMap, progress, path, compact, sheetHtml, finalsHtml };
+})();
+// </view>
 // <sched> ── コート割当の計算（画面とは切り離してある）──────────────
 // 1ブロック＝1コート。ブロックは別々のコートで同時に進める。準決勝（ブロックの勝者どうし）はブロックのコートで続けて行い、
 // 決勝は、基本はそのクラスの準決勝を行ったコート（A のコート）で行う。敗者復活は、行う大会だけ、敗者復活のコートで準決勝のあとに行う
@@ -6184,13 +6440,14 @@ function mergeResults(server, local) {
   });
   return m;
 }
-return { KB, KS, pk, build, next, afterOf, mergeResults };
+return { KB, KS, KV, pk, build, next, afterOf, mergeResults };
 })();
 
 // ══ KEYBOARD ══
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
   if(window._mqRest&&_ivRemMs>0&&e.code==='Space'){e.preventDefault();toast('休憩中です。すぐに始めるときは、休憩の表示を閉じてください','w');return;}   // v1.30
+  if(bkOpenNow()){ if(e.code==='Escape'){bkClose();return;} if(e.code!=='Space') return; }   // v1.31 トーナメント表を見ている間は、開始・停止（Space）のほかは効かないようにする
   if(e.code==='Space'){e.preventDefault();
     if(T.status==='Running')dX();else if(T.status!=='Finished')dS();}
   if(e.code==='KeyR'&&T.status==='Stopped')dR();
@@ -6276,7 +6533,8 @@ function toast(msg,cls){
     fitPlayerName();
   }
   fit169();
-  window.KW_VER='1.30';   // v1.30 (2026-12-27): 「試合順」と「次の試合」を追加。コートを一度選ぶと、そのコートの試合が進行表の順に並び、勝った選手が次の回戦へ自動で入る（kw_timer_v2.sql が必要）。続けて出る選手には休憩1分。
+  window.KW_VER='1.31';   // v1.31 (2026-12-27): 上のバーに「トーナメント表」を追加。いまの試合のクラスの勝ち上がりを、ポップアップで見られる（見るだけ）。
+  //   v1.30 (2026-12-27): 「試合順」と「次の試合」を追加。コートを一度選ぶと、そのコートの試合が進行表の順に並び、勝った選手が次の回戦へ自動で入る（kw_timer_v2.sql が必要）。続けて出る選手には休憩1分。
   //   v1.29 (2026-12-27): 選手データ画面に「☁ サーバーから選手を読み込む」を追加。編成画面のトーナメント表・コート・ゼッケン・編成用クラスの選手を、サーバーの関数 kw_timer_players から読み込む（Excel の取り込みと同じ中身。保護者携帯は受け取らない）。読み込んだあとは「💾 保存」で端末に保存 / v1.28f (2026-11-17): 選手選択を開き直したときにクラス選択が消える不具合を修正（コート選択を維持、クラス行の形式違いを引き継ぎ、一覧を即表示）。次のクラスを選ぶまで現在のクラスを表示し続ける / v1.28e (2026-11-12): タイトル横のバージョン表記を白文字のバッジ表示にして視認性を改善 / v1.28d (2026-11-12): 選手選択でクラスを切り替えたとき、上段クラス表記の「形」バッジが前の試合のまま残る不具合を修正（クラス・種目の選択に合わせて即時更新） / v1.28c (2026-11-11): 判定ポップアップ（旗・主審・青/赤の票数）も左右反転と連動して赤青の位置を入れ替えるように / v1.28b (2026-11-11): 選手選択のクラス一覧で、形と組手が混在するクラスを「クラス名（形N名）」「クラス名（組手N名）」の2行に分けて表示。選ぶとその種目で一覧を絞り込み、種目欄にも反映 / v1.28 (2026-11-11): 選手選択画面でコートを選ぶと、そのコートに選手がいるクラスだけがクラス一覧に出るように（各クラスの人数も併記）。選択中のクラスがそのコートに無い場合はクラスをクリアして案内。絞り込み表示に「コート N：」を追加 / v1.27 (2026-11-10): 時間切れ(0.0)でタイマー直下に「▶ 試合再開」ボタンを表示。押すとロックが解除され、得点・ペナルティ・±1秒を試合中と同様に操作できる（一時停止扱い、再度 0.0 で終了ブザー）。終了後に得点を押したときの確認ダイアログを「試合再開」「キャンセル」の2ボタンに変更（勝敗確定後は従来どおり「勝利取消」案内） / v1.26 (2026-11-10): 選手選択画面で、同じクラス名に形と組手の選手が混在していると一覧が混在表示され、「種目」欄で形／組手を選んでも絞り込まれなかったのを修正。混在クラスは多数派の種目を自動選択して案内を表示、種目欄の切替で一覧を絞り直す（種目列が空欄の選手は残す） / v1.25 (2026-10-31): 試合結果の速報送信 — 勝敗が確定するたび（勝ちボタン・時間切れ・強制終了）に kw_live_results へ即時送信（オフライン・未ログイン時は端末に送信待ちとして保持し、オンライン復帰・ログイン後に自動送信）。勝利取消で取り消し。設定画面に ON/OFF・ログイン・送信待ち件数。観戦アプリ v59 の「速報」画面に大会・クラスごとにリアルタイム表示 / v1.24 (2026-10-31): 種目（形／組手）の判定を画面に表示・手動切替を追加（選手選択画面の「種目」欄、トップバーの「形」バッジ、取込時の種目集計）。テンプレート列名を「種目（形／組手）」に。形の判定勝ちは判定ポップアップの旗本数（副審4＋主審1）を記録し、操作画面・モニターの勝利表示に「赤◯本 青◯本」、試合結果の得点欄・動画メタの得点に旗本数を入れる / v1.23 (2026-10-28): 選手テンプレートに「保護者携帯」列を追加。取り込み時に携帯／固定電話／誤りを確認し、携帯は番号・固定電話は印だけを出場選手と一緒にサーバーへ送る（観戦アプリの本人確認用。端末・名簿出力には残さない） / v1.22 (2026-10-21): 選手テンプレート・名簿出力の列を変更（身長・体重を削除、戦歴（ベスト８以上）を追加）。記入例を京都市武道館・河原町道場／京都北道場・コート1／2に。名簿出力で学年が空になっていたのを修正。取り込み時に戦歴を読み、端末の選手データに保持（サーバーには送らない） / v1.21 (2026-10-17): 生年月日の読み取り・送信をやめる（会員の承認制に変更）。テンプレート・名簿出力の生年月日列を削除。大会事務局のアカウントからも出場選手を送れる / v1.20 (2026-10-14): 選手データの「生年月日」を読み取り、出場選手と一緒にサーバーへ送信（観戦アプリの会員確認用。端末には保存しない） / v1.19: 選手データ取り込み時に出場選手をサーバーへ送信
   try{console.log('[Karate Win] version', KW_VER);}catch(e){}
 
